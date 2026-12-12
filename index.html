@@ -7,7 +7,7 @@
   <title>أكاديمية أدرار لكرة القدم</title>
   <link rel="manifest" href="manifest.json" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet">
-  <!-- مكتبة تصدير ملفات Excel الحقيقية (.xlsx) -->
+  <!-- مكتبة قراءة وتصدير ملفات Excel الحقيقية (.xlsx / .xls) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -53,7 +53,7 @@
       </button>
       <button class="fc-nav-btn admin-only" id="navManageBtn" style="display:none;" onclick="switchTab('manage', this)">
         <span>🗂️</span>
-        <span data-i18n="navManage">الإدارة والتصدير</span>
+        <span data-i18n="navManage">الإدارة والملفات</span>
       </button>
     </nav>
 
@@ -263,17 +263,26 @@
       </div>
     </section>
 
-    <!-- 5. الإدارة الإدارية والتصدير (للمسؤول فقط) -->
+    <!-- 5. الإدارة الإدارية والاستيراد والتصدير (للمسؤول فقط) -->
     <section id="tab-manage" class="fc-section">
-      <!-- بطاقة التصدير السريع إلى Excel -->
+      <!-- بطاقة الاستيراد والتصدير السريع لملفات Excel -->
       <div class="fc-panel export-highlight">
         <div class="fc-panel-head">
-          <h2 data-i18n="exportSectionTitle">📥 تصدير لائحة المنخرطين والتأمين (Excel)</h2>
-          <p data-i18n="exportSectionDesc">تصدير ملف إكسيل متكامل يضم جميع اللاعبين، بيانات ولي الأمر، البطاقة الوطنية، العنوان، رقم عقد الازدياد، والرخصة.</p>
+          <h2 data-i18n="excelSectionTitle">📊 الاستيراد والتصدير المباشر لملفات Excel (.xlsx)</h2>
+          <p data-i18n="excelSectionDesc">استورد لائحة اللاعبين من ملف الإكسيل بضغطة زر واحدة، أو صدّر ملف التأمين والمسار الرياضي.</p>
         </div>
-        <div class="grid-2">
-          <button class="fc-gold-btn" onclick="exportToExcelAdmin()" data-i18n="exportExcelAdminBtn">تصدير ملف الإدارة والتأمين (.xlsx)</button>
-          <button class="fc-secondary-btn" onclick="exportToExcelStats()" data-i18n="exportExcelStatsBtn">تصدير سجل المسار الرياضي (.xlsx)</button>
+
+        <div class="import-box">
+          <label class="fc-import-label">
+            <span data-i18n="importExcelBtn">⬆️ استيراد ملف Excel للاعبين (رفع مباشر للسحابة)</span>
+            <input type="file" id="excelImportInput" accept=".xlsx,.xls" hidden onchange="importFromExcel(event)" />
+          </label>
+          <div id="importProgressText" class="import-status"></div>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <button class="fc-gold-btn" onclick="exportToExcelAdmin()" data-i18n="exportExcelAdminBtn">⬇️ تصدير ملف الإدارة والتأمين (.xlsx)</button>
+          <button class="fc-secondary-btn" onclick="exportToExcelStats()" data-i18n="exportExcelStatsBtn">⬇️ تصدير سجل المسار الرياضي (.xlsx)</button>
         </div>
       </div>
 
@@ -387,7 +396,7 @@
     </section>
   </main>
 
-  <!-- نافذة تفاصيل مسار اللاعب (تظهر البيانات الإدارية للمسؤول فقط) -->
+  <!-- نافذة تفاصيل مسار اللاعب -->
   <div class="fc-modal" id="playerModal">
     <div class="fc-modal-card">
       <div class="fc-modal-top">
