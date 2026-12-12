@@ -1,0 +1,17 @@
+{
+  "name": "أكاديمية أدرار لكرة القدم",
+  "short_name": "أكاديمية أدرار",
+  "description": "نظام تدبير اللاعبين، الكاريير، وتقييم الأداء الملموس",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#08331e",
+  "theme_color": "#0f5132",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/53/53283.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
