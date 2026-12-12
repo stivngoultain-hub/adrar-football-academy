@@ -31,7 +31,7 @@ const i18n = {
     navTraining: "التداريب",
     navCareer: "سجل المسار",
     navMatch: "+ مباراة",
-    navManage: "الإدارة والتصدير",
+    navManage: "الإدارة والملفات",
     kpiPlayers: "اللاعبون المسجلون",
     kpiGoals: "إجمالي الأهداف",
     kpiAttendance: "معدل المواظبة",
@@ -96,10 +96,11 @@ const i18n = {
     critSpirit: "القتالية والمساندة الجماعية (+0.5)",
     critFocus: "التركيز الذهني وتفادي الأخطاء (+0.5)",
     saveMatchBtn: "حفظ المباراة ونشر التحديث",
-    exportSectionTitle: "📥 تصدير لائحة المنخرطين والتأمين (Excel)",
-    exportSectionDesc: "تصدير ملف إكسيل متكامل يضم جميع اللاعبين، بيانات ولي الأمر، البطاقة الوطنية، العنوان، رقم عقد الازدياد، والرخصة.",
-    exportExcelAdminBtn: "تصدير ملف الإدارة والتأمين (.xlsx)",
-    exportExcelStatsBtn: "تصدير سجل المسار الرياضي (.xlsx)",
+    excelSectionTitle: "📊 الاستيراد والتصدير المباشر لملفات Excel (.xlsx)",
+    excelSectionDesc: "استورد لائحة اللاعبين من ملف الإكسيل بضغطة زر واحدة، أو صدّر ملف التأمين والمسار الرياضي.",
+    importExcelBtn: "⬆️ استيراد ملف Excel للاعبين (رفع مباشر للسحابة)",
+    exportExcelAdminBtn: "⬇️ تصدير ملف الإدارة والتأمين (.xlsx)",
+    exportExcelStatsBtn: "⬇️ تصدير سجل المسار الرياضي (.xlsx)",
     addPlayerTitle: "إضافة / تعديل الملف الإداري والرياضي للاعب",
     addPlayerSubtitle: "جميع المعطيات الإدارية محمية ولا تظهر إلا للمسؤول المصرح له.",
     secIdentity: "1. الهوية والبيانات الرياضية",
@@ -151,7 +152,7 @@ const i18n = {
     navTraining: "Entraînements",
     navCareer: "Parcours",
     navMatch: "+ Match",
-    navManage: "Gestion & Export",
+    navManage: "Gestion & Excel",
     kpiPlayers: "Joueurs inscrits",
     kpiGoals: "Total des buts",
     kpiAttendance: "Taux d'assiduité",
@@ -216,10 +217,11 @@ const i18n = {
     critSpirit: "Combativité et esprit collectif (+0.5)",
     critFocus: "Concentration et maîtrise technique (+0.5)",
     saveMatchBtn: "Enregistrer et publier",
-    exportSectionTitle: "📥 Exportation de la liste des joueurs & assurance (Excel)",
-    exportSectionDesc: "Exporter un fichier Excel complet incluant le tuteur, la CIN, l'adresse, l'acte de naissance et la licence.",
-    exportExcelAdminBtn: "Exporter liste Assurance / Admin (.xlsx)",
-    exportExcelStatsBtn: "Exporter bilan Parcours Sportif (.xlsx)",
+    excelSectionTitle: "📊 Importation et Exportation directe Excel (.xlsx)",
+    excelSectionDesc: "Importez la liste des joueurs depuis votre fichier Excel en un clic, ou exportez les listes d'assurance et de parcours.",
+    importExcelBtn: "⬆️ Importer fichier Excel des joueurs (Cloud)",
+    exportExcelAdminBtn: "⬇️ Exporter liste Assurance / Admin (.xlsx)",
+    exportExcelStatsBtn: "⬇️ Exporter bilan Parcours Sportif (.xlsx)",
     addPlayerTitle: "Ajouter / Modifier le dossier administratif et sportif",
     addPlayerSubtitle: "Les données personnelles du tuteur sont strictement réservées à l'administrateur.",
     secIdentity: "1. Identité et données sportives",
@@ -244,7 +246,7 @@ const i18n = {
     posMID: "Milieu de terrain",
     posFWD: "Attaquant",
     authTitle: "Portail Sécurisé - Accès Administrateur",
-    authDesc: "Cet espace permet à l'administrateur de gérer les dossiers et d'exporter les fichiers Excel.",
+    authDesc: "Cet espace permet à l'administrateur de gérer les dossiers et d'importer/exporter les fichiers Excel.",
     emailLabel: "Adresse e-mail",
     passLabel: "Mot de passe",
     loginBtn: "Se connecter",
@@ -341,6 +343,7 @@ function calculateAge(birthDateStr) {
   if (!birthDateStr) return "";
   const today = new Date();
   const birth = new Date(birthDateStr);
+  if (isNaN(birth.getTime())) return "";
   let age = today.getFullYear() - birth.getFullYear();
   const m = today.getMonth() - birth.getMonth();
   if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
@@ -349,16 +352,20 @@ function calculateAge(birthDateStr) {
   return age >= 0 ? age : "";
 }
 
+function detectCategoryFromAge(age) {
+  if (age === "" || age === null || isNaN(age)) return "U15";
+  if (age <= 9) return "U9";
+  if (age <= 11) return "U11";
+  if (age <= 13) return "U13";
+  if (age <= 15) return "U15";
+  return "U17";
+}
+
 window.autoDetectCategory = function() {
   const birthDate = document.getElementById("newBirthDate").value;
   const age = calculateAge(birthDate);
   if (age === "") return;
-  const catSelect = document.getElementById("newPlayerCat");
-  if (age <= 9) catSelect.value = "U9";
-  else if (age <= 11) catSelect.value = "U11";
-  else if (age <= 13) catSelect.value = "U13";
-  else if (age <= 15) catSelect.value = "U15";
-  else catSelect.value = "U17";
+  document.getElementById("newPlayerCat").value = detectCategoryFromAge(age);
 };
 
 window.previewPlayerPhoto = function(event) {
@@ -394,39 +401,179 @@ async function persistPlayer(playerObj) {
 }
 
 // =========================================================================
-// 5. تصدير ملفات EXCEL (.xlsx) بنفس بنية ملف الإدارة والتأمين
+// 5. استيراد وتصدير ملفات EXCEL (.xlsx) مباشرة
 // =========================================================================
-window.exportToExcelAdmin = function() {
+function formatExcelDate(val) {
+  if (!val) return "";
+  if (typeof val === "number") {
+    const utcDays = Math.floor(val - 25569);
+    const dateObj = new Date(utcDays * 86400 * 1000);
+    if (!isNaN(dateObj.getTime())) {
+      return dateObj.toISOString().split("T")[0];
+    }
+  }
+  const str = String(val).trim();
+  if (str.includes("T")) return str.split("T")[0];
+  if (str.includes(" ")) return str.split(" ")[0];
+  return str;
+}
+
+function formatMoroccanPhone(val) {
+  if (!val) return "";
+  let str = String(val).replace(/\.0$/, "").replace(/\s+/g, "").trim();
+  if (str.length === 9 && (str.startsWith("6") || str.startsWith("7") || str.startsWith("5"))) {
+    str = "0" + str;
+  }
+  return str;
+}
+
+window.importFromExcel = function(event) {
   if (!isAdmin) return;
+  const file = event.target.files[0];
+  if (!file) return;
+
   if (typeof XLSX === "undefined") {
     alert("مكتبة Excel قيد التحميل، يرجى المحاولة بعد ثوانٍ.");
     return;
   }
 
+  const statusEl = document.getElementById("importProgressText");
+  statusEl.textContent = currentLang === "ar" ? "جاري قراءة الملف ورفع البيانات..." : "Lecture et importation en cours...";
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: "array" });
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+
+      // البحث التلقائي عن سطر العناوين (الذي يحتوي على Nom et prénom أو Matricule)
+      let headerRowIndex = 0;
+      for (let i = 0; i < Math.min(rawRows.length, 10); i++) {
+        const rowStr = rawRows[i].join(" ").toLowerCase();
+        if (rowStr.includes("nom") || rowStr.includes("matricule") || rowStr.includes("tuteur")) {
+          headerRowIndex = i;
+          break;
+        }
+      }
+
+      const headers = rawRows[headerRowIndex].map(h => String(h).trim().toLowerCase());
+      const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+      const idxMat = findCol(["matricule"]);
+      const idxName = findCol(["nom et prénom", "nom", "joueur"]);
+      const idxCat = findCol(["catégorie", "categorie"]);
+      const idxDob = findCol(["date de naissance", "naissance"]);
+      const idxAge = findCol(["âge", "age"]);
+      const idxGuard = findCol(["parent", "tuteur"]);
+      const idxPhone = findCol(["téléphone", "telephone", "tel"]);
+      const idxAddr = findCol(["adresse"]);
+      const idxAct = findCol(["acte"]);
+      const idxLic = findCol(["licensse", "licence"]);
+      const idxCin = findCol(["cin"]);
+
+      let importedCount = 0;
+
+      for (let r = headerRowIndex + 1; r < rawRows.length; r++) {
+        const row = rawRows[r];
+        const fullName = idxName >= 0 ? String(row[idxName]).trim() : "";
+        if (!fullName) continue;
+
+        const matRaw = idxMat >= 0 ? String(row[idxMat]).replace(/\.0$/, "").trim() : String(r);
+        const dob = idxDob >= 0 ? formatExcelDate(row[idxDob]) : "";
+        const excelAge = idxAge >= 0 ? parseInt(row[idxAge]) : NaN;
+        const computedAge = dob ? calculateAge(dob) : excelAge;
+        const rawCat = idxCat >= 0 ? String(row[idxCat]).trim() : "";
+        const category = rawCat || detectCategoryFromAge(computedAge);
+
+        const guardianName = idxGuard >= 0 ? String(row[idxGuard]).trim() : "";
+        const phone = idxPhone >= 0 ? formatMoroccanPhone(row[idxPhone]) : "";
+        const address = idxAddr >= 0 ? String(row[idxAddr]).trim() : "";
+        const birthAct = idxAct >= 0 ? String(row[idxAct]).replace(/\.0$/, "").trim() : "";
+        const licence = idxLic >= 0 ? String(row[idxLic]).replace(/\.0$/, "").trim() : "";
+        const guardianCin = idxCin >= 0 ? String(row[idxCin]).trim().toUpperCase() : "";
+
+        const docId = "ADR-M" + (matRaw || r) + "-" + importedCount;
+        const shirtNum = parseInt(matRaw) || (importedCount + 1);
+
+        const playerObj = {
+          id: docId,
+          matricule: matRaw,
+          nameAr: fullName,
+          nameFr: fullName,
+          birthDate: dob,
+          category: category,
+          positionCode: "FWD",
+          shirtNumber: shirtNum > 99 ? (importedCount + 1) : shirtNum,
+          guardianName: guardianName,
+          guardianCin: guardianCin,
+          phone: phone,
+          address: address,
+          birthAct: birthAct,
+          licence: licence,
+          photo: "",
+          sessionsTotal: 1,
+          sessionsAttended: 1,
+          career: {
+            starts: 0,
+            subs: 0,
+            goals: 0,
+            assists: 0,
+            penaltiesScored: 0,
+            penaltiesMissed: 0,
+            cleanSheets: 0,
+            penaltiesSaved: 0,
+            yellowCards: 0,
+            redCards: 0
+          },
+          matchRatings: []
+        };
+
+        await persistPlayer(playerObj);
+        importedCount++;
+      }
+
+      statusEl.textContent = currentLang === "ar"
+        ? `✅ تم استيراد ${importedCount} لاعب بنجاح وحفظهم في السحابة!`
+        : `✅ ${importedCount} joueurs importés et enregistrés avec succès !`;
+      event.target.value = "";
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = currentLang === "ar"
+        ? "⚠️ تعذر قراءة ملف Excel، تأكد من صلاحيات Firestore."
+        : "⚠️ Erreur lors de l'importation du fichier Excel.";
+    }
+  };
+  reader.readAsArrayBuffer(file);
+};
+
+window.exportToExcelAdmin = function() {
+  if (!isAdmin) return;
+  if (typeof XLSX === "undefined") return;
+
   const rows = playersList.map((p, index) => ({
     "N°": index + 1,
     "Matricule": p.matricule || "",
-    "Nom et prénom (FR)": p.nameFr || "",
-    "الاسم الكامل (AR)": p.nameAr || "",
+    "Nom et prénom": p.nameFr || p.nameAr || "",
     "Catégorie": p.category || "",
-    "Poste": getPosFull(p.positionCode),
-    "N° Maillot": p.shirtNumber || "",
     "Date de naissance": p.birthDate || "",
     "Âge": calculateAge(p.birthDate),
     "Parent / Tuteur": p.guardianName || "",
-    "N° CIN Tuteur": p.guardianCin || "",
     "Téléphone": p.phone || "",
     "Adresse": p.address || "",
-    "Nom de l'Association": "أكاديمية أدرار لكرة القدم / Académie Adrar de Football",
+    "Nom de l'Association": "Académie Adrar de Football",
     "N° Acte de Naissance": p.birthAct || "",
-    "N° Licence": p.licence || ""
+    "N° Licence": p.licence || "",
+    "N° CIN Tuteur": p.guardianCin || ""
   }));
 
   const worksheet = XLSX.utils.json_to_sheet(rows);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "LISTE DES JOUEURS");
   const dateStr = new Date().toISOString().split("T")[0];
-  XLSX.writeFile(workbook, `Academie_Adrar_Admin_Assurance_${dateStr}.xlsx`);
+  XLSX.writeFile(workbook, `Academie_Adrar_Assurance_${dateStr}.xlsx`);
 };
 
 window.exportToExcelStats = function() {
