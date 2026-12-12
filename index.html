@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f5132" />
+  <title>أكاديمية أدرار لكرة القدم</title>
+  <link rel="manifest" href="manifest.json" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header>
+  <h1>⚽ أكاديمية أدرار لكرة القدم</h1>
+  <p>منظومة تدبير المسار الرياضي، المواظبة، وتقييم الأداء</p>
+</header>
+
+<div class="container">
+  <!-- شريط التنقل -->
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('cards', this)">اللاعبون</button>
+    <button class="tab-btn" onclick="switchTab('attendance', this)">التداريب</button>
+    <button class="tab-btn" onclick="switchTab('match', this)">+ مباراة</button>
+    <button class="tab-btn" onclick="switchTab('add-player', this)">+ لاعب</button>
+    <button class="tab-btn" onclick="switchTab('career', this)">الكاريير</button>
+  </nav>
+
+  <!-- القسم 1: بطاقات اللاعبين ولوحة القيادة -->
+  <section id="tab-cards" class="section active">
+    <div class="stats-grid" id="topSummary"></div>
+
+    <div class="filter-bar">
+      <select id="categoryFilter" class="form-control" onchange="renderPlayerCards()">
+        <option value="ALL">جميع الفئات العمرية</option>
+        <option value="U9">فئة U9</option>
+        <option value="U11">فئة U11</option>
+        <option value="U13">فئة U13</option>
+        <option value="U15">فئة U15</option>
+        <option value="U17">فئة U17</option>
+      </select>
+    </div>
+
+    <div class="cards-grid" id="playersCardsContainer"></div>
+  </section>
+
+  <!-- القسم 2: ورقة الحضور والغياب في التداريب -->
+  <section id="tab-attendance" class="section">
+    <div class="card-box">
+      <h2>📋 تسجيل حضور الحصة التدريبية</h2>
+      <p class="hint">نسبة الحضور تؤثر تلقائياً على تقييم اللاعب في المباريات الرسمية والودية.</p>
+      
+      <div class="form-group">
+        <label>تاريخ الحصة التدريبية</label>
+        <input type="date" id="trainingDate" class="form-control" />
+      </div>
+
+      <div id="attendanceList" class="attendance-list"></div>
+
+      <button class="btn-submit" onclick="saveTrainingSession()">✅ اعتماد الحضور وتحديث نسب المواظبة</button>
+    </div>
+  </section>
+
+  <!-- القسم 3: تسجيل أداء مباراة -->
+  <section id="tab-match" class="section">
+    <div class="card-box">
+      <h2>🏟️ ورقة مباراة جديدة (حساب تلقائي للتقييم)</h2>
+      <form id="matchForm" onsubmit="handleMatchSubmit(event)">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>اللاعب المشارك</label>
+            <select id="playerSelect" class="form-control" required onchange="toggleGKFields()"></select>
+          </div>
+          <div class="form-group">
+            <label>الفريق المنافس</label>
+            <input type="text" id="opponentName" class="form-control" placeholder="مثال: أمل أيت أورير" required />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>وضعية المشاركة</label>
+            <select id="participationType" class="form-control">
+              <option value="starter">أساسي (Titulaire)</option>
+              <option value="sub">احتياطي (Remplaçant)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>نتيجة المباراة</label>
+            <select id="matchResult" class="form-control">
+              <option value="win">فوز (+0.5)</option>
+              <option value="draw">تعادل (0)</option>
+              <option value="loss">هزيمة (0)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>الأهداف المسجلة</label>
+            <input type="number" id="goalsScored" class="form-control" value="0" min="0" />
+          </div>
+          <div class="form-group">
+            <label>التمريرات الحاسمة (Assists)</label>
+            <input type="number" id="assistsMade" class="form-control" value="0" min="0" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>ركلات جزاء مسجلة</label>
+            <input type="number" id="penScored" class="form-control" value="0" min="0" />
+          </div>
+          <div class="form-group">
+            <label>ركلات جزاء ضائعة (-1.0)</label>
+            <input type="number" id="penMissed" class="form-control" value="0" min="0" />
+          </div>
+        </div>
+
+        <!-- حقول حارس المرمى -->
+        <div id="gkFields" class="gk-box">
+          <strong>🧤 إحصائيات خاصة بحارس المرمى:</strong>
+          <div class="grid-3">
+            <div class="form-group">
+              <label>كلين شيت؟</label>
+              <select id="cleanSheet" class="form-control">
+                <option value="0">لا</option>
+                <option value="1">نعم (+1.0)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>أهداف استقبلها</label>
+              <input type="number" id="goalsConceded" class="form-control" value="0" min="0" />
+            </div>
+            <div class="form-group">
+              <label>تصدي ركلة جزاء</label>
+              <input type="number" id="penSaved" class="form-control" value="0" min="0" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>بطاقة صفراء (-0.5)</label>
+            <select id="yellowCard" class="form-control">
+              <option value="0">لا</option>
+              <option value="1">نعم</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>بطاقة حمراء (-2.0)</label>
+            <select id="redCard" class="form-control">
+              <option value="0">لا</option>
+              <option value="1">نعم</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>تقييم المدرب الملموس في الملعب:</label>
+          <div class="checkbox-group">
+            <label class="checkbox-item">
+              <input type="checkbox" id="tacticalDiscipline" checked />
+              الالتزام التكتيكي والتموضع الصحيح (+0.5)
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="teamSpirit" checked />
+              القتالية والمساندة الجماعية (+0.5)
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" id="mentalFocus" />
+              التركيز الذهني وتفادي الأخطاء الساذجة (+0.5)
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit">💾 حفظ المباراة وتحديث التقييم</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- القسم 4: إضافة لاعب جديد وإدارة JSON -->
+  <section id="tab-add-player" class="section">
+    <div class="card-box">
+      <h2>➕ تسجيل منخرط جديد في الأكاديمية</h2>
+      <form id="newPlayerForm" onsubmit="handleNewPlayer(event)">
+        <div class="form-group">
+          <label>الاسم الكامل للاعب</label>
+          <input type="text" id="newPlayerName" class="form-control" placeholder="مثال: سفيان الرحيمي" required />
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>الفئة العمرية</label>
+            <select id="newPlayerCat" class="form-control">
+              <option value="U9">U9</option>
+              <option value="U11">U11</option>
+              <option value="U13">U13</option>
+              <option value="U15" selected>U15</option>
+              <option value="U17">U17</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>المركز</label>
+            <select id="newPlayerPos" class="form-control">
+              <option value="حارس مرمى">حارس مرمى</option>
+              <option value="مدافع">مدافع</option>
+              <option value="وسط ميدان">وسط ميدان</option>
+              <option value="مهاجم" selected>مهاجم</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>رقم القميص</label>
+            <input type="number" id="newPlayerNum" class="form-control" value="10" min="1" max="99" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-submit">🆕 إضافة اللاعب للأكاديمية</button>
+      </form>
+    </div>
+
+    <div class="card-box">
+      <h2>🗄️ النسخ الاحتياطي وتصدير JSON</h2>
+      <p class="hint">احتفظ بنسخة من قاعدة بيانات الأكاديمية على هاتفك بصيغة JSON.</p>
+      <div class="grid-2">
+        <button class="btn-submit" style="background:#0284c7;" onclick="exportJSON()">⬇️ تحميل ملف JSON</button>
+        <label class="btn-submit" style="background:#475569; text-align:center; cursor:pointer;">
+          ⬆️ استيراد JSON
+          <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- القسم 5: جدول الكاريير الشامل -->
+  <section id="tab-career" class="section">
+    <div class="card-box">
+      <h2>📊 السجل الشامل لمسار اللاعبين (Career Stats)</h2>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>اللاعب</th>
+              <th>الفئة</th>
+              <th>المركز</th>
+              <th>أساسي</th>
+              <th>احتياطي</th>
+              <th>أهداف</th>
+              <th>أسيست</th>
+              <th>بيلانتي (سجل/ضيع)</th>
+              <th>كلين شيت</th>
+              <th>المواظبة</th>
+              <th>التقييم</th>
+            </tr>
+          </thead>
+          <tbody id="careerTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- نافذة تفاصيل اللاعب -->
+<div class="modal" id="playerModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="modalPlayerName">تفاصيل اللاعب</h3>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+            </html>
+            
