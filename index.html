@@ -7,6 +7,8 @@
   <title>أكاديمية أدرار لكرة القدم</title>
   <link rel="manifest" href="manifest.json" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- مكتبة تصدير ملفات Excel الحقيقية (.xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -18,13 +20,13 @@
         <div class="club-crest">⚽</div>
         <div>
           <h1 data-i18n="academyName">أكاديمية أدرار لكرة القدم</h1>
-          <p data-i18n="academySubtitle">المنصة الرسمية لتتبع المسار وتقييم الأداء</p>
+          <p data-i18n="academySubtitle">المنصة الرسمية لتتبع المسار والملفات الإدارية</p>
         </div>
       </div>
 
       <div class="top-actions">
         <span id="roleIndicator" class="role-badge viewer" data-i18n="roleViewer">وضع الاطلاع</span>
-        <button id="authTriggerBtn" class="icon-action-btn" onclick="openAuthModal()" title="دخول المسؤول">🔐</button>
+        <button id="authTriggerBtn" class="icon-action-btn" onclick="openAuthModal()" title="بوابة المسؤول">🔐</button>
         <button id="langBtn" class="lang-switch-btn" onclick="toggleLanguage()">FR</button>
       </div>
     </div>
@@ -50,8 +52,8 @@
         <span data-i18n="navMatch">+ مباراة</span>
       </button>
       <button class="fc-nav-btn admin-only" id="navManageBtn" style="display:none;" onclick="switchTab('manage', this)">
-        <span>⚙️</span>
-        <span data-i18n="navManage">الإدارة</span>
+        <span>🗂️</span>
+        <span data-i18n="navManage">الإدارة والتصدير</span>
       </button>
     </nav>
 
@@ -68,13 +70,13 @@
           <option value="U15">U15</option>
           <option value="U17">U17</option>
         </select>
-        <input type="text" id="searchInput" class="fc-input" oninput="renderPlayers()" data-i18n-placeholder="searchPlaceholder" placeholder="بحث باسم اللاعب أو الرقم..." />
+        <input type="text" id="searchInput" class="fc-input" oninput="renderPlayers()" data-i18n-placeholder="searchPlaceholder" placeholder="بحث بالاسم، رقم القميص، أو رقم الانخراط..." />
       </div>
 
       <div class="fc-cards-grid" id="playersCardsGrid"></div>
     </section>
 
-    <!-- 2. قسم التداريب (عرض للجميع + تعديل للمسؤول فقط) -->
+    <!-- 2. قسم التداريب -->
     <section id="tab-training" class="fc-section">
       <div class="fc-panel">
         <div class="fc-panel-head">
@@ -82,7 +84,6 @@
           <p data-i18n="trainingSubtitle">نسبة الحضور في التداريب تنعكس مباشرة على مؤشر الجاهزية والتقييم العام.</p>
         </div>
 
-        <!-- نموذج تسجيل الحضور يظهر للمسؤول فقط -->
         <div id="adminTrainingControls" style="display:none;">
           <div class="form-block">
             <label data-i18n="sessionDateLabel">تاريخ الحصة التدريبية</label>
@@ -93,11 +94,11 @@
           <hr class="fc-divider" />
         </div>
 
-        <!-- جدول المواظبة يظهر للرئيس والنائب والمدرب والجميع -->
         <div class="table-container">
           <table>
             <thead>
               <tr>
+                <th data-i18n="thMatricule">رقم الانخراط</th>
                 <th data-i18n="thPlayer">اللاعب</th>
                 <th data-i18n="thCategory">الفئة</th>
                 <th data-i18n="thSessionsAtt">الحصص الحاضرة</th>
@@ -122,6 +123,7 @@
           <table>
             <thead>
               <tr>
+                <th data-i18n="thMatricule">رقم الانخراط</th>
                 <th data-i18n="thPlayer">اللاعب</th>
                 <th data-i18n="thCategory">الفئة</th>
                 <th data-i18n="thPosition">المركز</th>
@@ -261,27 +263,53 @@
       </div>
     </section>
 
-    <!-- 5. إدارة اللاعبين والصور (للمسؤول فقط) -->
+    <!-- 5. الإدارة الإدارية والتصدير (للمسؤول فقط) -->
     <section id="tab-manage" class="fc-section">
+      <!-- بطاقة التصدير السريع إلى Excel -->
+      <div class="fc-panel export-highlight">
+        <div class="fc-panel-head">
+          <h2 data-i18n="exportSectionTitle">📥 تصدير لائحة المنخرطين والتأمين (Excel)</h2>
+          <p data-i18n="exportSectionDesc">تصدير ملف إكسيل متكامل يضم جميع اللاعبين، بيانات ولي الأمر، البطاقة الوطنية، العنوان، رقم عقد الازدياد، والرخصة.</p>
+        </div>
+        <div class="grid-2">
+          <button class="fc-gold-btn" onclick="exportToExcelAdmin()" data-i18n="exportExcelAdminBtn">تصدير ملف الإدارة والتأمين (.xlsx)</button>
+          <button class="fc-secondary-btn" onclick="exportToExcelStats()" data-i18n="exportExcelStatsBtn">تصدير سجل المسار الرياضي (.xlsx)</button>
+        </div>
+      </div>
+
+      <!-- استمارة التسجيل الإداري والرياضي الكاملة للاعب -->
       <div class="fc-panel">
         <div class="fc-panel-head">
-          <h2 data-i18n="addPlayerTitle">إضافة لاعب جديد وبطاقته الشخصية</h2>
+          <h2 data-i18n="addPlayerTitle">إضافة / تعديل الملف الإداري والرياضي للاعب</h2>
+          <p data-i18n="addPlayerSubtitle">جميع المعطيات الإدارية محمية ولا تظهر إلا للمسؤول المصرح له.</p>
         </div>
-        <form id="newPlayerForm" onsubmit="handleNewPlayer(event)">
+
+        <form id="playerAdminForm" onsubmit="handleSavePlayerProfile(event)">
+          <input type="hidden" id="editPlayerId" value="" />
+
+          <div class="section-tag" data-i18n="secIdentity">1. الهوية والبيانات الرياضية</div>
           <div class="grid-2">
             <div class="form-block">
-              <label data-i18n="playerNameArLabel">الاسم الكامل (بالعربية)</label>
+              <label data-i18n="playerNameArLabel">الاسم الكامل للاعب (بالعربية) *</label>
               <input type="text" id="newPlayerNameAr" class="fc-input" required />
             </div>
             <div class="form-block">
-              <label data-i18n="playerNameFrLabel">الاسم الكامل (بالفرنسية)</label>
+              <label data-i18n="playerNameFrLabel">الاسم الكامل للاعب (بالفرنسية) *</label>
               <input type="text" id="newPlayerNameFr" class="fc-input" required />
             </div>
           </div>
 
           <div class="grid-3">
             <div class="form-block">
-              <label data-i18n="thCategory">الفئة</label>
+              <label data-i18n="matriculeLabel">رقم التسجيل (Matricule) *</label>
+              <input type="text" id="newMatricule" class="fc-input" placeholder="مثال: 001" required />
+            </div>
+            <div class="form-block">
+              <label data-i18n="birthDateLabel">تاريخ الازدياد *</label>
+              <input type="date" id="newBirthDate" class="fc-input" required onchange="autoDetectCategory()" />
+            </div>
+            <div class="form-block">
+              <label data-i18n="thCategory">الفئة العمرية *</label>
               <select id="newPlayerCat" class="fc-select">
                 <option value="U9">U9</option>
                 <option value="U11">U11</option>
@@ -290,8 +318,11 @@
                 <option value="U17">U17</option>
               </select>
             </div>
+          </div>
+
+          <div class="grid-2">
             <div class="form-block">
-              <label data-i18n="thPosition">المركز</label>
+              <label data-i18n="thPosition">المركز في الملعب *</label>
               <select id="newPlayerPos" class="fc-select">
                 <option value="GK" data-i18n="posGK">حارس مرمى</option>
                 <option value="DEF" data-i18n="posDEF">مدافع</option>
@@ -300,26 +331,63 @@
               </select>
             </div>
             <div class="form-block">
-              <label data-i18n="shirtNumLabel">رقم القميص</label>
+              <label data-i18n="shirtNumLabel">رقم القميص *</label>
               <input type="number" id="newPlayerNum" class="fc-input" value="10" min="1" max="99" required />
             </div>
           </div>
 
-          <div class="form-block">
-            <label data-i18n="playerPhotoLabel">صورة اللاعب (تُضغط تلقائياً للبطاقة)</label>
-            <input type="file" id="playerPhotoInput" accept="image/*" class="fc-input" onchange="previewPlayerPhoto(event)" />
-            <div id="photoPreviewWrap" style="margin-top:8px; display:none; text-align:center;">
-              <img id="photoPreviewImg" src="" alt="Preview" style="width:84px; height:84px; border-radius:50%; object-fit:cover; border:2px solid #d4af37;" />
+          <div class="section-tag" data-i18n="secGuardian">2. بيانات ولي الأمر والوثائق القانونية</div>
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="guardianNameLabel">الاسم الكامل لولي الأمر *</label>
+              <input type="text" id="newGuardianName" class="fc-input" required />
+            </div>
+            <div class="form-block">
+              <label data-i18n="guardianCinLabel">رقم البطاقة الوطنية لولي الأمر (CIN) *</label>
+              <input type="text" id="newGuardianCin" class="fc-input" placeholder="مثال: EE245515" required />
             </div>
           </div>
 
-          <button type="submit" class="fc-primary-btn" data-i18n="addPlayerBtn">إضافة اللاعب ونشر البطاقة</button>
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="phoneLabel">رقم هاتف ولي الأمر *</label>
+              <input type="tel" id="newPhone" class="fc-input" placeholder="مثال: 0600000000" required />
+            </div>
+            <div class="form-block">
+              <label data-i18n="addressLabel">العنوان الكامل</label>
+              <input type="text" id="newAddress" class="fc-input" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="birthActLabel">رقم عقد الازدياد (Acte de Naissance)</label>
+              <input type="text" id="newBirthAct" class="fc-input" />
+            </div>
+            <div class="form-block">
+              <label data-i18n="licenceLabel">رقم الرخصة الجامعية (N° Licence)</label>
+              <input type="text" id="newLicence" class="fc-input" />
+            </div>
+          </div>
+
+          <div class="form-block">
+            <label data-i18n="playerPhotoLabel">الصورة الشخصية للاعب (تُضغط تلقائياً)</label>
+            <input type="file" id="playerPhotoInput" accept="image/*" class="fc-input" onchange="previewPlayerPhoto(event)" />
+            <div id="photoPreviewWrap" style="margin-top:8px; display:none; text-align:center;">
+              <img id="photoPreviewImg" src="" alt="Preview" style="width:84px; height:84px; border-radius:50%; object-fit:cover; border:2px solid #eab308;" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <button type="submit" class="fc-primary-btn" id="saveProfileBtn" data-i18n="addPlayerBtn">حفظ ونشر ملف اللاعب</button>
+            <button type="button" class="fc-secondary-btn" id="cancelEditBtn" style="display:none; margin-top:6px;" onclick="resetPlayerForm()" data-i18n="cancelBtn">إلغاء التعديل</button>
+          </div>
         </form>
       </div>
     </section>
   </main>
 
-  <!-- نافذة تفاصيل مسار اللاعب -->
+  <!-- نافذة تفاصيل مسار اللاعب (تظهر البيانات الإدارية للمسؤول فقط) -->
   <div class="fc-modal" id="playerModal">
     <div class="fc-modal-card">
       <div class="fc-modal-top">
@@ -330,7 +398,7 @@
     </div>
   </div>
 
-  <!-- نافذة تسجيل دخول المسؤول (Security Modal) -->
+  <!-- نافذة تسجيل دخول المسؤول -->
   <div class="fc-modal" id="authModal">
     <div class="fc-modal-card">
       <div class="fc-modal-top">
@@ -338,7 +406,7 @@
         <button class="close-modal-btn" onclick="closeAuthModal()">✕</button>
       </div>
       <div id="authLoggedOutView">
-        <p class="auth-desc" data-i18n="authDesc">تتيح هذه البوابة لمدير النظام إدخال وتعديل بيانات اللاعبين والمباريات، بينما تبقى البيانات متاحة للاطلاع للرئيس والنائب والمدرب.</p>
+        <p class="auth-desc" data-i18n="authDesc">تتيح هذه البوابة لمدير النظام إدخال وتعديل الملفات الإدارية والرياضية وتصدير البيانات، بينما تبقى البيانات الرياضية متاحة للاطلاع للرئيس والنائب والمدرب.</p>
         <form onsubmit="handleAdminLogin(event)">
           <div class="form-block">
             <label data-i18n="emailLabel">البريد الإلكتروني</label>
@@ -358,7 +426,6 @@
     </div>
   </div>
 
-  <!-- مكتبات Firebase السحابية -->
   <script type="module" src="app.js"></script>
 </body>
 </html>
