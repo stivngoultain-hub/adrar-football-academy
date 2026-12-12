@@ -1,28 +1,22 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, updateDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // =========================================================================
-// 1. إعدادات FIREBASE الخاصة بأكاديمية أدرار (عوض القيم بمشروعك في Firebase)
+// 1. إعدادات FIREBASE الرسمية لمشروع أكاديمية أدرار (adraracademy-e70a1)
 // =========================================================================
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBvY724LoAP03kAvTpaClWP2ubH20mE00w",
+  authDomain: "adraracademy-e70a1.firebaseapp.com",
+  projectId: "adraracademy-e70a1",
+  storageBucket: "adraracademy-e70a1.firebasestorage.app",
+  messagingSenderId: "554931035900",
+  appId: "1:554931035900:web:98335f154b6ce499878179"
 };
 
-let db = null;
-let auth = null;
-let isFirebaseConfigured = firebaseConfig.apiKey !== "YOUR_API_KEY";
-
-if (isFirebaseConfigured) {
-  const app = initializeApp(firebaseConfig);
-  db = getFirestore(app);
-  auth = getAuth(app);
-}
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
 
 // =========================================================================
 // 2. قاموس الترجمة الكامل (العربية الفصحى / الفرنسية)
@@ -233,83 +227,24 @@ const i18n = {
 let currentLang = localStorage.getItem("adrar_lang") || "ar";
 let isAdmin = false;
 let compressedPhotoBase64 = "";
+let playersList = [];
 
-// صورة افتراضية أنيقة للاعبين بدون صورة
 const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' fill='%230f172a'/><circle cx='60' cy='44' r='22' fill='%23eab308'/><path d='M24 108c0-20 16-34 36-34s36 14 36 34' fill='%2310b981'/></svg>";
 
-// بيانات أولية في حال عدم ربط Firebase بعد
-let playersList = JSON.parse(localStorage.getItem("adrar_fc25_players")) || [
-  {
-    id: "ADR-01",
-    nameAr: "ياسين بناني",
-    nameFr: "Yassine Bennani",
-    category: "U15",
-    positionCode: "FWD",
-    shirtNumber: 9,
-    photo: "",
-    sessionsTotal: 20,
-    sessionsAttended: 19,
-    career: {
-      starts: 12,
-      subs: 3,
-      goals: 14,
-      assists: 6,
-      penaltiesScored: 3,
-      penaltiesMissed: 1,
-      cleanSheets: 0,
-      penaltiesSaved: 0,
-      yellowCards: 1,
-      redCards: 0
-    },
-    matchRatings: [7.8, 8.2, 8.6, 7.9, 9.1]
-  },
-  {
-    id: "ADR-02",
-    nameAr: "حمزة أيت أوراغ",
-    nameFr: "Hamza Ait Ouragh",
-    category: "U15",
-    positionCode: "GK",
-    shirtNumber: 1,
-    photo: "",
-    sessionsTotal: 20,
-    sessionsAttended: 20,
-    career: {
-      starts: 14,
-      subs: 1,
-      goals: 0,
-      assists: 1,
-      penaltiesScored: 0,
-      penaltiesMissed: 0,
-      cleanSheets: 7,
-      penaltiesSaved: 2,
-      yellowCards: 0,
-      redCards: 0
-    },
-    matchRatings: [8.1, 7.8, 8.5, 8.2, 8.7]
-  }
-];
-
 // =========================================================================
-// 3. إدارة الصلاحيات والأمان (Firebase Auth + Local Fallback)
+// 3. المزامنة السحابية الفورية وإدارة الصلاحيات
 // =========================================================================
-if (isFirebaseConfigured) {
-  onAuthStateChanged(auth, (user) => {
-    setAdminState(!!user);
-  });
+onAuthStateChanged(auth, (user) => {
+  setAdminState(!!user);
+});
 
-  // الاستماع المباشر للتحديثات من السحابة للرئيس والنائب والمدرب
-  const q = query(collection(db, "players"), orderBy("shirtNumber", "asc"));
-  onSnapshot(q, (snapshot) => {
-    if (!snapshot.empty) {
-      playersList = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-      renderAll();
-    }
-  });
-} else {
-  // وضع التجربة المحلي إذا لم يتم إدخال مفاتيح Firebase بعد
-  isAdmin = sessionStorage.getItem("adrar_local_admin") === "true";
-  setAdminState(isAdmin);
-}
+const playersQuery = query(collection(db, "players"), orderBy("shirtNumber", "asc"));
+onSnapshot(playersQuery, (snapshot) => {
+  playersList = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+  renderAll();
+}, (error) => {
+  console.error("Firestore error:", error);
+});
 
 function setAdminState(adminStatus) {
   isAdmin = adminStatus;
@@ -344,38 +279,22 @@ window.handleAdminLogin = async function(e) {
   const email = document.getElementById("adminEmail").value.trim();
   const password = document.getElementById("adminPassword").value;
 
-  if (isFirebaseConfigured) {
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-      closeAuthModal();
-    } catch (err) {
-      alert(currentLang === "ar" ? "بيانات الدخول غير صحيحة." : "Identifiants incorrects.");
-    }
-  } else {
-    // دخول تجريبي محلي بكلمة مرور افتراضية (adrar2026) إلى حين ربط Firebase
-    if (password === "adrar2026") {
-      sessionStorage.setItem("adrar_local_admin", "true");
-      setAdminState(true);
-      closeAuthModal();
-    } else {
-      alert(currentLang === "ar" ? "كلمة المرور غير صحيحة (للتجربة: adrar2026)" : "Mot de passe incorrect (Démo: adrar2026)");
-    }
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    closeAuthModal();
+  } catch (err) {
+    alert(currentLang === "ar" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة." : "E-mail ou mot de passe incorrect.");
   }
 };
 
 window.handleAdminLogout = async function() {
-  if (isFirebaseConfigured) {
-    await signOut(auth);
-  } else {
-    sessionStorage.removeItem("adrar_local_admin");
-    setAdminState(false);
-  }
+  await signOut(auth);
   closeAuthModal();
   switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
 };
 
 // =========================================================================
-// 4. ضغط الصورة وحفظ البيانات في السحابة
+// 4. ضغط الصورة وحفظ البيانات في Firestore
 // =========================================================================
 window.previewPlayerPhoto = function(event) {
   const file = event.target.files[0];
@@ -406,15 +325,7 @@ window.previewPlayerPhoto = function(event) {
 };
 
 async function persistPlayer(playerObj) {
-  if (isFirebaseConfigured) {
-    await setDoc(doc(db, "players", playerObj.id), playerObj);
-  } else {
-    const idx = playersList.findIndex(p => p.id === playerObj.id);
-    if (idx >= 0) playersList[idx] = playerObj;
-    else playersList.push(playerObj);
-    localStorage.setItem("adrar_fc25_players", JSON.stringify(playersList));
-    renderAll();
-  }
+  await setDoc(doc(db, "players", playerObj.id), playerObj);
 }
 
 // =========================================================================
@@ -481,7 +392,7 @@ function calculateMatchRating(player, stats) {
 }
 
 // =========================================================================
-// 6. عرض الواجهات (FC 25 Cards, Training, Career)
+// 6. عرض الواجهات
 // =========================================================================
 function renderAll() {
   renderKPIs();
@@ -493,7 +404,7 @@ function renderAll() {
 
 function renderKPIs() {
   const totalPlayers = playersList.length;
-  const totalGoals = playersList.reduce((s, p) => s + p.career.goals, 0);
+  const totalGoals = playersList.reduce((s, p) => s + (p.career?.goals || 0), 0);
   const avgAtt = totalPlayers
     ? Math.round(playersList.reduce((s, p) => s + getAttendancePct(p), 0) / totalPlayers)
     : 0;
@@ -520,7 +431,7 @@ window.renderPlayers = function() {
 
   document.getElementById("playersCardsGrid").innerHTML = filtered.map(p => {
     const avg = getAverageRating(p.matchRatings);
-    const totalMatches = p.career.starts + p.career.subs;
+    const totalMatches = (p.career?.starts || 0) + (p.career?.subs || 0);
     const attPct = getAttendancePct(p);
     const photoSrc = p.photo || defaultAvatar;
     const isGK = p.positionCode === "GK";
@@ -598,15 +509,19 @@ function renderTraining() {
 
 window.saveTrainingSession = async function() {
   if (!isAdmin) return;
-  for (const p of playersList) {
-    const status = document.getElementById(`att-${p.id}`).value;
-    p.sessionsTotal = (p.sessionsTotal || 0) + 1;
-    if (status === "present") {
-      p.sessionsAttended = (p.sessionsAttended || 0) + 1;
+  try {
+    for (const p of playersList) {
+      const status = document.getElementById(`att-${p.id}`).value;
+      p.sessionsTotal = (p.sessionsTotal || 0) + 1;
+      if (status === "present") {
+        p.sessionsAttended = (p.sessionsAttended || 0) + 1;
+      }
+      await persistPlayer(p);
     }
-    await persistPlayer(p);
+    alert(currentLang === "ar" ? "تم حفظ الحضور ونشر التحديث للجميع." : "Présences enregistrées et publiées.");
+  } catch (err) {
+    alert(currentLang === "ar" ? "حدث خطأ أثناء الحفظ، تأكد من إعدادات Firestore Rules." : "Erreur lors de l'enregistrement.");
   }
-  alert(currentLang === "ar" ? "تم حفظ الحضور ونشر التحديث للجميع." : "Présences enregistrées et publiées.");
 };
 
 function renderCareerTable() {
@@ -686,10 +601,14 @@ window.handleMatchSubmit = async function(e) {
   const rating = calculateMatchRating(p, stats);
   p.matchRatings.push(rating);
 
-  await persistPlayer(p);
-  alert((currentLang === "ar" ? "تم نشر تحديث المباراة. التقييم: " : "Match publié. Note : ") + rating + " / 10");
-  document.getElementById("matchForm").reset();
-  switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
+  try {
+    await persistPlayer(p);
+    alert((currentLang === "ar" ? "تم نشر تحديث المباراة. التقييم: " : "Match publié. Note : ") + rating + " / 10");
+    document.getElementById("matchForm").reset();
+    switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
+  } catch (err) {
+    alert(currentLang === "ar" ? "تعذر الحفظ في السحابة، تأكد من قواعد Firestore." : "Erreur cloud.");
+  }
 };
 
 window.handleNewPlayer = async function(e) {
@@ -697,7 +616,7 @@ window.handleNewPlayer = async function(e) {
   if (!isAdmin) return;
 
   const newPlayer = {
-    id: "ADR-" + Date.now().toString().slice(-5),
+    id: "ADR-" + Date.now().toString().slice(-6),
     nameAr: document.getElementById("newPlayerNameAr").value.trim(),
     nameFr: document.getElementById("newPlayerNameFr").value.trim(),
     category: document.getElementById("newPlayerCat").value,
@@ -721,12 +640,16 @@ window.handleNewPlayer = async function(e) {
     matchRatings: []
   };
 
-  await persistPlayer(newPlayer);
-  compressedPhotoBase64 = "";
-  document.getElementById("photoPreviewWrap").style.display = "none";
-  document.getElementById("newPlayerForm").reset();
-  alert(currentLang === "ar" ? "تم نشر بطاقة اللاعب بنجاح." : "Carte du joueur publiée.");
-  switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
+  try {
+    await persistPlayer(newPlayer);
+    compressedPhotoBase64 = "";
+    document.getElementById("photoPreviewWrap").style.display = "none";
+    document.getElementById("newPlayerForm").reset();
+    alert(currentLang === "ar" ? "تم نشر بطاقة اللاعب بنجاح." : "Carte du joueur publiée.");
+    switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
+  } catch (err) {
+    alert(currentLang === "ar" ? "حدث خطأ أثناء نشر البطاقة." : "Erreur lors de la publication.");
+  }
 };
 
 // =========================================================================
