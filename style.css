@@ -431,6 +431,38 @@ html[dir="ltr"] body {
   margin-top: 2px;
 }
 
+.import-box {
+  margin-bottom: 10px;
+}
+
+.fc-import-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 13px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 2px dashed var(--emerald);
+  color: #34d399;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.fc-import-label:hover {
+  background: rgba(16, 185, 129, 0.24);
+}
+
+.import-status {
+  font-size: 0.8rem;
+  color: var(--gold-light);
+  text-align: center;
+  margin-top: 6px;
+  font-weight: 700;
+}
+
 .section-tag {
   background: rgba(16, 185, 129, 0.14);
   color: #34d399;
@@ -540,7 +572,7 @@ html[dir="ltr"] body {
   padding: 12px;
   border-radius: 11px;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 900;
   cursor: pointer;
 }
@@ -553,7 +585,7 @@ html[dir="ltr"] body {
   padding: 12px;
   border-radius: 11px;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   cursor: pointer;
 }
