@@ -1,10 +1,10 @@
 {
-  "name": "أكاديمية أدرار لكرة القدم - Académie Adrar Football",
+  "name": "أكاديمية أدرار لكرة القدم - المنصة الرسمية",
   "short_name": "أكاديمية أدرار",
-  "description": "منظومة تدبير اللاعبين، المسار الرياضي، وتقييم الأداء",
+  "description": "منصة تدبير المسار الرياضي وتقييم الأداء لأكاديمية أدرار لكرة القدم",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b192c",
+  "background_color": "#090d16",
   "theme_color": "#064e3b",
   "orientation": "portrait",
   "icons": [
