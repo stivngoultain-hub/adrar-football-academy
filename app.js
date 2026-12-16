@@ -18,6 +18,8 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
+const MONTHS_KEYS = ["sep", "oct", "nov", "dec", "jan", "feb", "mar", "apr", "may", "jun"];
+
 // =========================================================================
 // 2. قاموس الترجمة الكامل (العربية الفصحى / الفرنسية)
 // =========================================================================
@@ -31,10 +33,14 @@ const i18n = {
     navTraining: "التداريب",
     navCareer: "سجل المسار",
     navMatch: "+ مباراة",
+    navFinance: "الواجبات الشهرية",
     navManage: "الإدارة والملفات",
     kpiPlayers: "اللاعبون المسجلون",
     kpiGoals: "إجمالي الأهداف",
     kpiAttendance: "معدل المواظبة",
+    kpiTotalRevenue: "المداخيل المحصلة (د.م)",
+    kpiPaidMonthCount: "الأقساط الشهرية المؤداة",
+    kpiRegPaidCount: "المؤدون للتأمين والانخراط",
     allCategories: "جميع الفئات العمرية",
     searchPlaceholder: "بحث بالاسم، رقم القميص، أو رقم الانخراط...",
     attrMatches: "مباريات",
@@ -96,15 +102,34 @@ const i18n = {
     critSpirit: "القتالية والمساندة الجماعية (+0.5)",
     critFocus: "التركيز الذهني وتفادي الأخطاء (+0.5)",
     saveMatchBtn: "حفظ المباراة ونشر التحديث",
+    financeTitle: "💳 سجل الواجبات الشهرية ورسوم التأمين",
+    financeSubtitle: "اضغط على أي شهر لتغيير حالته بين (خالص ✅) و(غير خالص ❌) ويتم الحفظ تلقائياً في السحابة.",
+    thMonthlyFee: "الواجب (د.م)",
+    thRegInsurance: "التأمين والانخراط",
+    mSep: "شتنبر",
+    mOct: "أكتوبر",
+    mNov: "نونبر",
+    mDec: "دجنبر",
+    mJan: "يناير",
+    mFeb: "فبراير",
+    mMar: "مارس",
+    mApr: "أبريل",
+    mMay: "ماي",
+    mJun: "يونيو",
+    thTotalPaid: "المجموع المؤدى",
+    paidText: "خالص",
+    unpaidText: "غير خالص",
     excelSectionTitle: "📊 الاستيراد والتصدير المباشر لملفات Excel (.xlsx)",
-    excelSectionDesc: "استورد لائحة اللاعبين من ملف الإكسيل بضغطة زر واحدة، أو صدّر ملف التأمين والمسار الرياضي.",
+    excelSectionDesc: "استورد لائحة اللاعبين من ملف الإكسيل بضغطة زر واحدة، أو صدّر ملف التأمين والواجبات الشهرية والمسار الرياضي.",
     importExcelBtn: "⬆️ استيراد ملف Excel للاعبين (رفع مباشر للسحابة)",
-    exportExcelAdminBtn: "⬇️ تصدير ملف الإدارة والتأمين (.xlsx)",
-    exportExcelStatsBtn: "⬇️ تصدير سجل المسار الرياضي (.xlsx)",
-    addPlayerTitle: "إضافة / تعديل الملف الإداري والرياضي للاعب",
-    addPlayerSubtitle: "جميع المعطيات الإدارية محمية ولا تظهر إلا للمسؤول المصرح له.",
+    exportExcelAdminBtn: "⬇️ ملف الإدارة والتأمين (.xlsx)",
+    exportExcelFinanceBtn: "⬇️ سجل الواجبات الشهرية (.xlsx)",
+    exportExcelStatsBtn: "⬇️ سجل المسار الرياضي (.xlsx)",
+    addPlayerTitle: "إضافة / تعديل الملف الإداري والرياضي والمالي للاعب",
+    addPlayerSubtitle: "جميع المعطيات الإدارية والمالية محمية ولا تظهر إلا للمسؤول المصرح له.",
     secIdentity: "1. الهوية والبيانات الرياضية",
     secGuardian: "2. بيانات ولي الأمر والوثائق القانونية",
+    secFinance: "3. الواجبات الشهرية ورسوم الانخراط والتأمين",
     playerNameArLabel: "الاسم الكامل للاعب (بالعربية) *",
     playerNameFrLabel: "الاسم الكامل للاعب (بالفرنسية) *",
     matriculeLabel: "رقم التسجيل (Matricule) *",
@@ -116,6 +141,8 @@ const i18n = {
     addressLabel: "العنوان الكامل",
     birthActLabel: "رقم عقد الازدياد (Acte de Naissance)",
     licenceLabel: "رقم الرخصة الجامعية (N° Licence)",
+    monthlyFeeLabel: "قيمة الواجب الشهري (بالدرهم) *",
+    regFeeLabel: "واجب الانخراط والتأمين السنوي (بالدرهم)",
     playerPhotoLabel: "الصورة الشخصية للاعب (تُضغط تلقائياً)",
     addPlayerBtn: "حفظ ونشر ملف اللاعب",
     updatePlayerBtn: "تحديث بيانات اللاعب",
@@ -125,7 +152,7 @@ const i18n = {
     posMID: "وسط ميدان",
     posFWD: "مهاجم",
     authTitle: "بوابة أمن النظام - دخول المسؤول",
-    authDesc: "تتيح هذه البوابة لمدير النظام إدخال وتعديل الملفات الإدارية والرياضية وتصدير البيانات، بينما تبقى البيانات الرياضية متاحة للاطلاع للرئيس والنائب والمدرب.",
+    authDesc: "تتيح هذه البوابة لمدير النظام إدخال وتعديل الملفات الإدارية والمالية والرياضية وتصدير البيانات، بينما تبقى البيانات الرياضية متاحة للاطلاع للرئيس والنائب والمدرب.",
     emailLabel: "البريد الإلكتروني",
     passLabel: "كلمة المرور",
     loginBtn: "تسجيل الدخول كمسؤول",
@@ -140,7 +167,7 @@ const i18n = {
     modalPenSaved: "ركلات جزاء متصدى لها",
     modalCards: "البطاقات (صفراء / حمراء)",
     modalRecent: "آخر التقييمات المحسوبة",
-    adminBoxTitle: "🔒 الملف الإداري وولي الأمر (خاص بالمسؤول)",
+    adminBoxTitle: "🔒 الملف الإداري والمالي وولي الأمر (خاص بالمسؤول)",
     ageLabel: "السن"
   },
   fr: {
@@ -152,10 +179,14 @@ const i18n = {
     navTraining: "Entraînements",
     navCareer: "Parcours",
     navMatch: "+ Match",
+    navFinance: "Cotisations",
     navManage: "Gestion & Excel",
     kpiPlayers: "Joueurs inscrits",
     kpiGoals: "Total des buts",
     kpiAttendance: "Taux d'assiduité",
+    kpiTotalRevenue: "Recettes encaissées (DH)",
+    kpiPaidMonthCount: "Mensualités réglées",
+    kpiRegPaidCount: "Assurances réglées",
     allCategories: "Toutes les catégories",
     searchPlaceholder: "Rechercher par nom, numéro ou matricule...",
     attrMatches: "Matchs",
@@ -217,15 +248,34 @@ const i18n = {
     critSpirit: "Combativité et esprit collectif (+0.5)",
     critFocus: "Concentration et maîtrise technique (+0.5)",
     saveMatchBtn: "Enregistrer et publier",
+    financeTitle: "💳 Registre des cotisations mensuelles et assurances",
+    financeSubtitle: "Cliquez sur un mois pour basculer entre (Payé ✅) et (Impayé ❌) avec sauvegarde automatique.",
+    thMonthlyFee: "Cotisation (DH)",
+    thRegInsurance: "Assurance / Inscr.",
+    mSep: "Sep",
+    mOct: "Oct",
+    mNov: "Nov",
+    mDec: "Déc",
+    mJan: "Jan",
+    mFeb: "Fév",
+    mMar: "Mar",
+    mApr: "Avr",
+    mMay: "Mai",
+    mJun: "Juin",
+    thTotalPaid: "Total Payé",
+    paidText: "Payé",
+    unpaidText: "Impayé",
     excelSectionTitle: "📊 Importation et Exportation directe Excel (.xlsx)",
-    excelSectionDesc: "Importez la liste des joueurs depuis votre fichier Excel en un clic, ou exportez les listes d'assurance et de parcours.",
+    excelSectionDesc: "Importez la liste des joueurs depuis votre fichier Excel en un clic, ou exportez les listes d'assurance, cotisations et parcours.",
     importExcelBtn: "⬆️ Importer fichier Excel des joueurs (Cloud)",
-    exportExcelAdminBtn: "⬇️ Exporter liste Assurance / Admin (.xlsx)",
-    exportExcelStatsBtn: "⬇️ Exporter bilan Parcours Sportif (.xlsx)",
-    addPlayerTitle: "Ajouter / Modifier le dossier administratif et sportif",
-    addPlayerSubtitle: "Les données personnelles du tuteur sont strictement réservées à l'administrateur.",
+    exportExcelAdminBtn: "⬇️ Liste Assurance / Admin (.xlsx)",
+    exportExcelFinanceBtn: "⬇️ Registre Cotisations (.xlsx)",
+    exportExcelStatsBtn: "⬇️ Bilan Parcours Sportif (.xlsx)",
+    addPlayerTitle: "Ajouter / Modifier le dossier administratif, financier et sportif",
+    addPlayerSubtitle: "Les données personnelles et financières sont strictement réservées à l'administrateur.",
     secIdentity: "1. Identité et données sportives",
     secGuardian: "2. Tuteur légal et documents administratifs",
+    secFinance: "3. Cotisations mensuelles et assurance annuelle",
     playerNameArLabel: "Nom complet du joueur (Arabe) *",
     playerNameFrLabel: "Nom complet du joueur (Français) *",
     matriculeLabel: "Numéro de Matricule *",
@@ -237,6 +287,8 @@ const i18n = {
     addressLabel: "Adresse complète",
     birthActLabel: "N° Acte de Naissance",
     licenceLabel: "N° Licence",
+    monthlyFeeLabel: "Montant de la cotisation mensuelle (DH) *",
+    regFeeLabel: "Frais d'inscription et assurance annuelle (DH)",
     playerPhotoLabel: "Photo du joueur (optimisée automatiquement)",
     addPlayerBtn: "Enregistrer et publier le dossier",
     updatePlayerBtn: "Mettre à jour le dossier",
@@ -261,7 +313,7 @@ const i18n = {
     modalPenSaved: "Penaltys arrêtés",
     modalCards: "Cartons (jaunes / rouges)",
     modalRecent: "Dernières notes obtenues",
-    adminBoxTitle: "🔒 Dossier Administratif & Tuteur (Réservé Admin)",
+    adminBoxTitle: "🔒 Dossier Administratif & Financier (Réservé Admin)",
     ageLabel: "Âge"
   }
 };
@@ -272,6 +324,13 @@ let compressedPhotoBase64 = "";
 let playersList = [];
 
 const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' fill='%230f172a'/><circle cx='60' cy='44' r='22' fill='%23eab308'/><path d='M24 108c0-20 16-34 36-34s36 14 36 34' fill='%2310b981'/></svg>";
+
+function getDefaultPayments() {
+  return {
+    registrationPaid: false,
+    months: { sep: false, oct: false, nov: false, dec: false, jan: false, feb: false, mar: false, apr: false, may: false, jun: false }
+  };
+}
 
 // =========================================================================
 // 3. المزامنة السحابية الفورية وإدارة الصلاحيات
@@ -293,6 +352,7 @@ function setAdminState(adminStatus) {
   isAdmin = adminStatus;
   const badge = document.getElementById("roleIndicator");
   const navMatch = document.getElementById("navMatchBtn");
+  const navFinance = document.getElementById("navFinanceBtn");
   const navManage = document.getElementById("navManageBtn");
   const adminTraining = document.getElementById("adminTrainingControls");
   const loggedOutView = document.getElementById("authLoggedOutView");
@@ -302,6 +362,7 @@ function setAdminState(adminStatus) {
     badge.className = "role-badge admin";
     badge.textContent = t("roleAdmin");
     navMatch.style.display = "flex";
+    navFinance.style.display = "flex";
     navManage.style.display = "flex";
     adminTraining.style.display = "block";
     loggedOutView.style.display = "none";
@@ -310,6 +371,7 @@ function setAdminState(adminStatus) {
     badge.className = "role-badge viewer";
     badge.textContent = t("roleViewer");
     navMatch.style.display = "none";
+    navFinance.style.display = "none";
     navManage.style.display = "none";
     adminTraining.style.display = "none";
     loggedOutView.style.display = "block";
@@ -401,7 +463,117 @@ async function persistPlayer(playerObj) {
 }
 
 // =========================================================================
-// 5. استيراد وتصدير ملفات EXCEL (.xlsx) مباشرة
+// 5. تدبير الواجبات الشهرية والتأمين (Finance)
+// =========================================================================
+function getPlayerPaidStats(p) {
+  const monthlyFee = Number(p.monthlyFee ?? 100);
+  const regFee = Number(p.registrationFee ?? 150);
+  const payments = p.payments || getDefaultPayments();
+  const monthsObj = payments.months || {};
+
+  let paidMonthsCount = 0;
+  MONTHS_KEYS.forEach(m => {
+    if (monthsObj[m]) paidMonthsCount++;
+  });
+
+  const regPaidAmount = payments.registrationPaid ? regFee : 0;
+  const totalPaid = (paidMonthsCount * monthlyFee) + regPaidAmount;
+  return { monthlyFee, regFee, payments, paidMonthsCount, totalPaid };
+}
+
+window.toggleMonthPayment = async function(playerId, monthKey) {
+  if (!isAdmin) return;
+  const p = playersList.find(item => item.id === playerId);
+  if (!p) return;
+  if (!p.payments) p.payments = getDefaultPayments();
+  if (!p.payments.months) p.payments.months = getDefaultPayments().months;
+
+  p.payments.months[monthKey] = !p.payments.months[monthKey];
+  await persistPlayer(p);
+};
+
+window.toggleRegistrationPayment = async function(playerId) {
+  if (!isAdmin) return;
+  const p = playersList.find(item => item.id === playerId);
+  if (!p) return;
+  if (!p.payments) p.payments = getDefaultPayments();
+
+  p.payments.registrationPaid = !p.payments.registrationPaid;
+  await persistPlayer(p);
+};
+
+window.updatePlayerMonthlyFee = async function(playerId, newVal) {
+  if (!isAdmin) return;
+  const p = playersList.find(item => item.id === playerId);
+  if (!p) return;
+  p.monthlyFee = Math.max(0, Number(newVal) || 0);
+  await persistPlayer(p);
+};
+
+function renderFinanceTable() {
+  if (!isAdmin) return;
+  const q = (document.getElementById("financeSearchInput")?.value || "").trim().toLowerCase();
+
+  let grandTotalRevenue = 0;
+  let totalPaidMonthsAll = 0;
+  let totalRegPaidAll = 0;
+
+  playersList.forEach(p => {
+    const st = getPlayerPaidStats(p);
+    grandTotalRevenue += st.totalPaid;
+    totalPaidMonthsAll += st.paidMonthsCount;
+    if (st.payments.registrationPaid) totalRegPaidAll++;
+  });
+
+  document.getElementById("financeKpiRow").innerHTML = `
+    <div class="kpi-box"><div class="kpi-num">${grandTotalRevenue}</div><div class="kpi-lbl">${t("kpiTotalRevenue")}</div></div>
+    <div class="kpi-box"><div class="kpi-num">${totalPaidMonthsAll}</div><div class="kpi-lbl">${t("kpiPaidMonthCount")}</div></div>
+    <div class="kpi-box"><div class="kpi-num">${totalRegPaidAll} / ${playersList.length}</div><div class="kpi-lbl">${t("kpiRegPaidCount")}</div></div>
+  `;
+
+  const filtered = playersList.filter(p =>
+    !q ||
+    (p.nameAr && p.nameAr.toLowerCase().includes(q)) ||
+    (p.nameFr && p.nameFr.toLowerCase().includes(q)) ||
+    (p.matricule && p.matricule.toLowerCase().includes(q))
+  );
+
+  document.getElementById("financeTableBody").innerHTML = filtered.map(p => {
+    const st = getPlayerPaidStats(p);
+    const regPaid = st.payments.registrationPaid;
+
+    const monthsCells = MONTHS_KEYS.map(m => {
+      const isPaid = !!st.payments.months[m];
+      return `
+        <td>
+          <button class="pay-chip ${isPaid ? "paid" : "unpaid"}" onclick="toggleMonthPayment('${p.id}', '${m}')">
+            ${isPaid ? "✅" : "❌"}
+          </button>
+        </td>
+      `;
+    }).join("");
+
+    return `
+      <tr>
+        <td>${p.matricule || "-"}</td>
+        <td><strong>${getPlayerName(p)}</strong></td>
+        <td>
+          <input type="number" class="fee-mini-input" value="${st.monthlyFee}" onchange="updatePlayerMonthlyFee('${p.id}', this.value)" />
+        </td>
+        <td>
+          <button class="pay-chip ${regPaid ? "paid" : "unpaid"}" onclick="toggleRegistrationPayment('${p.id}')">
+            ${regPaid ? `✅ ${t("paidText")}` : `❌ ${t("unpaidText")}`}
+          </button>
+        </td>
+        ${monthsCells}
+        <td><span class="rate-pill">${st.totalPaid} DH</span></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// =========================================================================
+// 6. استيراد وتصدير ملفات EXCEL (.xlsx) مباشرة
 // =========================================================================
 function formatExcelDate(val) {
   if (!val) return "";
@@ -449,7 +621,6 @@ window.importFromExcel = function(event) {
       const sheet = workbook.Sheets[sheetName];
       const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
 
-      // البحث التلقائي عن سطر العناوين (الذي يحتوي على Nom et prénom أو Matricule)
       let headerRowIndex = 0;
       for (let i = 0; i < Math.min(rawRows.length, 10); i++) {
         const rowStr = rawRows[i].join(" ").toLowerCase();
@@ -513,6 +684,9 @@ window.importFromExcel = function(event) {
           address: address,
           birthAct: birthAct,
           licence: licence,
+          monthlyFee: 100,
+          registrationFee: 150,
+          payments: getDefaultPayments(),
           photo: "",
           sessionsTotal: 1,
           sessionsAttended: 1,
@@ -550,8 +724,7 @@ window.importFromExcel = function(event) {
 };
 
 window.exportToExcelAdmin = function() {
-  if (!isAdmin) return;
-  if (typeof XLSX === "undefined") return;
+  if (!isAdmin || typeof XLSX === "undefined") return;
 
   const rows = playersList.map((p, index) => ({
     "N°": index + 1,
@@ -576,9 +749,44 @@ window.exportToExcelAdmin = function() {
   XLSX.writeFile(workbook, `Academie_Adrar_Assurance_${dateStr}.xlsx`);
 };
 
+window.exportToExcelFinance = function() {
+  if (!isAdmin || typeof XLSX === "undefined") return;
+
+  const rows = playersList.map((p, index) => {
+    const st = getPlayerPaidStats(p);
+    const m = st.payments.months;
+    return {
+      "N°": index + 1,
+      "Matricule": p.matricule || "",
+      "Joueur": p.nameFr || p.nameAr || "",
+      "Parent / Tuteur": p.guardianName || "",
+      "Téléphone": p.phone || "",
+      "Cotisation Mensuelle (DH)": st.monthlyFee,
+      "Assurance & Inscription": st.payments.registrationPaid ? `Payé (${st.regFee} DH)` : "Impayé",
+      "Septembre": m.sep ? "Payé" : "Impayé",
+      "Octobre": m.oct ? "Payé" : "Impayé",
+      "Novembre": m.nov ? "Payé" : "Impayé",
+      "Décembre": m.dec ? "Payé" : "Impayé",
+      "Janvier": m.jan ? "Payé" : "Impayé",
+      "Février": m.feb ? "Payé" : "Impayé",
+      "Mars": m.mar ? "Payé" : "Impayé",
+      "Avril": m.apr ? "Payé" : "Impayé",
+      "Mai": m.may ? "Payé" : "Impayé",
+      "Juin": m.jun ? "Payé" : "Impayé",
+      "Mois Payés": st.paidMonthsCount,
+      "Total Encaissé (DH)": st.totalPaid
+    };
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "COTISATIONS_MENSUELLES");
+  const dateStr = new Date().toISOString().split("T")[0];
+  XLSX.writeFile(workbook, `Academie_Adrar_Cotisations_${dateStr}.xlsx`);
+};
+
 window.exportToExcelStats = function() {
-  if (!isAdmin) return;
-  if (typeof XLSX === "undefined") return;
+  if (!isAdmin || typeof XLSX === "undefined") return;
 
   const rows = playersList.map((p, index) => {
     const c = p.career || {};
@@ -610,7 +818,7 @@ window.exportToExcelStats = function() {
 };
 
 // =========================================================================
-// 6. الحسابات الدقيقة ومعادلة التقييم
+// 7. الحسابات الدقيقة ومعادلة التقييم
 // =========================================================================
 function t(key) {
   return i18n[currentLang][key] || key;
@@ -673,7 +881,7 @@ function calculateMatchRating(player, stats) {
 }
 
 // =========================================================================
-// 7. عرض الواجهات
+// 8. عرض الواجهات
 // =========================================================================
 function renderAll() {
   renderKPIs();
@@ -681,6 +889,7 @@ function renderAll() {
   renderTraining();
   renderCareerTable();
   renderPlayerSelect();
+  renderFinanceTable();
 }
 
 function renderKPIs() {
@@ -900,7 +1109,7 @@ window.handleMatchSubmit = async function(e) {
 };
 
 // =========================================================================
-// 8. إضافة وتعديل وحذف الملف الإداري والرياضي للاعب
+// 9. إضافة وتعديل وحذف الملف الإداري والرياضي والمالي للاعب
 // =========================================================================
 window.handleSavePlayerProfile = async function(e) {
   e.preventDefault();
@@ -924,6 +1133,9 @@ window.handleSavePlayerProfile = async function(e) {
     address: document.getElementById("newAddress").value.trim(),
     birthAct: document.getElementById("newBirthAct").value.trim(),
     licence: document.getElementById("newLicence").value.trim(),
+    monthlyFee: Number(document.getElementById("newMonthlyFee").value) || 100,
+    registrationFee: Number(document.getElementById("newRegFee").value) || 150,
+    payments: existing && existing.payments ? existing.payments : getDefaultPayments(),
     photo: compressedPhotoBase64 || (existing ? existing.photo : ""),
     sessionsTotal: existing ? existing.sessionsTotal : 1,
     sessionsAttended: existing ? existing.sessionsAttended : 1,
@@ -971,6 +1183,8 @@ window.editPlayerProfile = function(id) {
   document.getElementById("newAddress").value = p.address || "";
   document.getElementById("newBirthAct").value = p.birthAct || "";
   document.getElementById("newLicence").value = p.licence || "";
+  document.getElementById("newMonthlyFee").value = p.monthlyFee ?? 100;
+  document.getElementById("newRegFee").value = p.registrationFee ?? 150;
 
   if (p.photo) {
     document.getElementById("photoPreviewImg").src = p.photo;
@@ -1002,7 +1216,7 @@ window.deletePlayerProfile = async function(id) {
 };
 
 // =========================================================================
-// 9. النوافذ والتنقل وتغيير اللغة
+// 10. النوافذ والتنقل وتغيير اللغة
 // =========================================================================
 window.openPlayerModal = function(id) {
   const p = playersList.find(item => item.id === id);
@@ -1011,6 +1225,7 @@ window.openPlayerModal = function(id) {
   const totalPens = (c.penaltiesScored || 0) + (c.penaltiesMissed || 0);
   const penRate = totalPens > 0 ? ` (${Math.round((c.penaltiesScored / totalPens) * 100)}%)` : "";
   const age = calculateAge(p.birthDate);
+  const fin = getPlayerPaidStats(p);
 
   const adminSectionHtml = isAdmin ? `
     <div class="admin-only-box">
@@ -1023,6 +1238,9 @@ window.openPlayerModal = function(id) {
       <div class="modal-stat-row"><span>${t("addressLabel")}:</span><strong>${p.address || "-"}</strong></div>
       <div class="modal-stat-row"><span>${t("birthActLabel")}:</span><strong>${p.birthAct || "-"}</strong></div>
       <div class="modal-stat-row"><span>${t("licenceLabel")}:</span><strong>${p.licence || "-"}</strong></div>
+      <div class="modal-stat-row"><span>${t("thMonthlyFee")}:</span><strong>${fin.monthlyFee} DH (${fin.paidMonthsCount}/10)</strong></div>
+      <div class="modal-stat-row"><span>${t("thRegInsurance")}:</span><strong>${fin.payments.registrationPaid ? `✅ ${t("paidText")} (${fin.regFee} DH)` : `❌ ${t("unpaidText")}`}</strong></div>
+      <div class="modal-stat-row"><span>${t("thTotalPaid")}:</span><strong>${fin.totalPaid} DH</strong></div>
       <div style="display:flex; gap:8px; margin-top:10px;">
         <button class="fc-primary-btn" style="padding:8px;" onclick="closeModal(); editPlayerProfile('${p.id}')">${t("updatePlayerBtn")}</button>
         <button class="fc-danger-btn" style="padding:8px; width:auto;" onclick="deletePlayerProfile('${p.id}')">🗑️</button>
