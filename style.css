@@ -43,7 +43,7 @@ html[dir="ltr"] body {
 }
 
 .top-bar-inner {
-  max-width: 1060px;
+  max-width: 1120px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
@@ -128,7 +128,7 @@ html[dir="ltr"] body {
 }
 
 .main-wrap {
-  max-width: 1060px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 16px 14px;
 }
@@ -147,7 +147,7 @@ html[dir="ltr"] body {
 
 .fc-nav-btn {
   flex: 1;
-  min-width: 84px;
+  min-width: 82px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -158,7 +158,7 @@ html[dir="ltr"] body {
   color: var(--text-muted);
   border-radius: 10px;
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
   transition: 0.2s;
@@ -208,14 +208,14 @@ html[dir="ltr"] body {
 
 .kpi-num {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 1.7rem;
+  font-size: 1.65rem;
   font-weight: 800;
   color: var(--gold);
   line-height: 1.1;
 }
 
 .kpi-lbl {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
   font-weight: 700;
   margin-top: 3px;
@@ -510,6 +510,42 @@ html[dir="ltr"] body {
   gap: 8px;
 }
 
+/* Monthly Payment Chips */
+.pay-chip {
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: 0.15s;
+}
+
+.pay-chip.paid {
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+  border-color: var(--emerald);
+}
+
+.pay-chip.unpaid {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.fee-mini-input {
+  width: 68px;
+  padding: 4px 6px;
+  background: #090d16;
+  border: 1px solid var(--gold-border);
+  border-radius: 6px;
+  color: var(--gold-light);
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 800;
+  text-align: center;
+}
+
 .gk-box {
   display: none;
   background: rgba(16, 185, 129, 0.08);
@@ -572,7 +608,7 @@ html[dir="ltr"] body {
   padding: 12px;
   border-radius: 11px;
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 900;
   cursor: pointer;
 }
@@ -585,7 +621,7 @@ html[dir="ltr"] body {
   padding: 12px;
   border-radius: 11px;
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
 }
