@@ -7,7 +7,6 @@
   <title>أكاديمية أدرار لكرة القدم</title>
   <link rel="manifest" href="manifest.json" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet">
-  <!-- مكتبة قراءة وتصدير ملفات Excel الحقيقية (.xlsx / .xls) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -50,6 +49,10 @@
       <button class="fc-nav-btn admin-only" id="navMatchBtn" style="display:none;" onclick="switchTab('match', this)">
         <span>🏟️</span>
         <span data-i18n="navMatch">+ مباراة</span>
+      </button>
+      <button class="fc-nav-btn admin-only" id="navFinanceBtn" style="display:none;" onclick="switchTab('finance', this)">
+        <span>💳</span>
+        <span data-i18n="navFinance">الواجبات الشهرية</span>
       </button>
       <button class="fc-nav-btn admin-only" id="navManageBtn" style="display:none;" onclick="switchTab('manage', this)">
         <span>🗂️</span>
@@ -263,7 +266,49 @@
       </div>
     </section>
 
-    <!-- 5. الإدارة الإدارية والاستيراد والتصدير (للمسؤول فقط) -->
+    <!-- 5. قسم تدبير الواجبات الشهرية والتأمين (للمسؤول فقط) -->
+    <section id="tab-finance" class="fc-section">
+      <div class="kpi-row" id="financeKpiRow"></div>
+
+      <div class="fc-panel export-highlight">
+        <div class="fc-panel-head">
+          <h2 data-i18n="financeTitle">💳 سجل الواجبات الشهرية ورسوم التأمين</h2>
+          <p data-i18n="financeSubtitle">اضغط على أي شهر لتغيير حالته بين (خالص ✅) و(غير خالص ❌) ويتم الحفظ تلقائياً في السحابة.</p>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <input type="text" id="financeSearchInput" class="fc-input" oninput="renderFinanceTable()" data-i18n-placeholder="searchPlaceholder" placeholder="بحث بالاسم أو رقم الانخراط..." />
+          <button class="fc-gold-btn" onclick="exportToExcelFinance()" data-i18n="exportExcelFinanceBtn">⬇️ تصدير سجل الواجبات الشهرية (.xlsx)</button>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thMatricule">رقم الانخراط</th>
+                <th data-i18n="thPlayer">اللاعب</th>
+                <th data-i18n="thMonthlyFee">الواجب (د.م)</th>
+                <th data-i18n="thRegInsurance">التأمين والانخراط</th>
+                <th data-i18n="mSep">شتنبر</th>
+                <th data-i18n="mOct">أكتوبر</th>
+                <th data-i18n="mNov">نونبر</th>
+                <th data-i18n="mDec">دجنبر</th>
+                <th data-i18n="mJan">يناير</th>
+                <th data-i18n="mFeb">فبراير</th>
+                <th data-i18n="mMar">مارس</th>
+                <th data-i18n="mApr">أبريل</th>
+                <th data-i18n="mMay">ماي</th>
+                <th data-i18n="mJun">يونيو</th>
+                <th data-i18n="thTotalPaid">المجموع المؤدى</th>
+              </tr>
+            </thead>
+            <tbody id="financeTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. الإدارة الإدارية والاستيراد والتصدير (للمسؤول فقط) -->
     <section id="tab-manage" class="fc-section">
       <!-- بطاقة الاستيراد والتصدير السريع لملفات Excel -->
       <div class="fc-panel export-highlight">
@@ -280,17 +325,18 @@
           <div id="importProgressText" class="import-status"></div>
         </div>
 
-        <div class="grid-2" style="margin-top:10px;">
-          <button class="fc-gold-btn" onclick="exportToExcelAdmin()" data-i18n="exportExcelAdminBtn">⬇️ تصدير ملف الإدارة والتأمين (.xlsx)</button>
-          <button class="fc-secondary-btn" onclick="exportToExcelStats()" data-i18n="exportExcelStatsBtn">⬇️ تصدير سجل المسار الرياضي (.xlsx)</button>
+        <div class="grid-3" style="margin-top:10px;">
+          <button class="fc-gold-btn" onclick="exportToExcelAdmin()" data-i18n="exportExcelAdminBtn">⬇️ ملف الإدارة والتأمين (.xlsx)</button>
+          <button class="fc-secondary-btn" onclick="exportToExcelFinance()" data-i18n="exportExcelFinanceBtn">⬇️ سجل الواجبات الشهرية (.xlsx)</button>
+          <button class="fc-secondary-btn" onclick="exportToExcelStats()" data-i18n="exportExcelStatsBtn">⬇️ سجل المسار الرياضي (.xlsx)</button>
         </div>
       </div>
 
-      <!-- استمارة التسجيل الإداري والرياضي الكاملة للاعب -->
+      <!-- استمارة التسجيل الإداري والرياضي والمالي الكاملة للاعب -->
       <div class="fc-panel">
         <div class="fc-panel-head">
-          <h2 data-i18n="addPlayerTitle">إضافة / تعديل الملف الإداري والرياضي للاعب</h2>
-          <p data-i18n="addPlayerSubtitle">جميع المعطيات الإدارية محمية ولا تظهر إلا للمسؤول المصرح له.</p>
+          <h2 data-i18n="addPlayerTitle">إضافة / تعديل الملف الإداري والرياضي والمالي للاعب</h2>
+          <p data-i18n="addPlayerSubtitle">جميع المعطيات الإدارية والمالية محمية ولا تظهر إلا للمسؤول المصرح له.</p>
         </div>
 
         <form id="playerAdminForm" onsubmit="handleSavePlayerProfile(event)">
@@ -379,6 +425,18 @@
             </div>
           </div>
 
+          <div class="section-tag" data-i18n="secFinance">3. الواجبات الشهرية ورسوم الانخراط والتأمين</div>
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="monthlyFeeLabel">قيمة الواجب الشهري (بالدرهم) *</label>
+              <input type="number" id="newMonthlyFee" class="fc-input" value="100" min="0" required />
+            </div>
+            <div class="form-block">
+              <label data-i18n="regFeeLabel">واجب الانخراط والتأمين السنوي (بالدرهم)</label>
+              <input type="number" id="newRegFee" class="fc-input" value="150" min="0" />
+            </div>
+          </div>
+
           <div class="form-block">
             <label data-i18n="playerPhotoLabel">الصورة الشخصية للاعب (تُضغط تلقائياً)</label>
             <input type="file" id="playerPhotoInput" accept="image/*" class="fc-input" onchange="previewPlayerPhoto(event)" />
@@ -415,7 +473,7 @@
         <button class="close-modal-btn" onclick="closeAuthModal()">✕</button>
       </div>
       <div id="authLoggedOutView">
-        <p class="auth-desc" data-i18n="authDesc">تتيح هذه البوابة لمدير النظام إدخال وتعديل الملفات الإدارية والرياضية وتصدير البيانات، بينما تبقى البيانات الرياضية متاحة للاطلاع للرئيس والنائب والمدرب.</p>
+        <p class="auth-desc" data-i18n="authDesc">تتيح هذه البوابة لمدير النظام إدخال وتعديل الملفات الإدارية والمالية والرياضية وتصدير البيانات، بينما تبقى البيانات الرياضية متاحة للاطلاع للرئيس والنائب والمدرب.</p>
         <form onsubmit="handleAdminLogin(event)">
           <div class="form-block">
             <label data-i18n="emailLabel">البريد الإلكتروني</label>
