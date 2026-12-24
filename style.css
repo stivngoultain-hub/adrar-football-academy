@@ -19,13 +19,21 @@
   padding: 0;
 }
 
+html, body {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   background-color: var(--bg-deep);
   background-image: radial-gradient(circle at top right, #0f2922 0%, #090d16 55%);
   color: var(--text-light);
   font-family: 'Cairo', sans-serif;
   min-height: 100vh;
-  padding-bottom: 50px;
+  padding-bottom: 60px;
+  font-size: 15px;
 }
 
 html[dir="ltr"] body {
@@ -34,13 +42,14 @@ html[dir="ltr"] body {
 
 /* Header */
 .top-bar {
-  background: rgba(17, 24, 39, 0.94);
+  background: rgba(17, 24, 39, 0.96);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--gold-border);
-  padding: 14px 16px;
+  padding: 12px 14px;
   position: sticky;
   top: 0;
   z-index: 100;
+  width: 100%;
 }
 
 .top-bar-inner {
@@ -49,7 +58,8 @@ html[dir="ltr"] body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .club-brand {
@@ -61,6 +71,7 @@ html[dir="ltr"] body {
 .club-crest {
   width: 44px;
   height: 44px;
+  min-width: 44px;
   background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
   border: 2px solid var(--gold);
   border-radius: 12px;
@@ -71,27 +82,29 @@ html[dir="ltr"] body {
 }
 
 .club-brand h1 {
-  font-size: 1.08rem;
+  font-size: 1.1rem;
   font-weight: 900;
   color: #ffffff;
+  line-height: 1.25;
 }
 
 .club-brand p {
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   color: var(--gold-light);
 }
 
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 
 .role-badge {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 5px 10px;
   border-radius: 99px;
+  white-space: nowrap;
 }
 
 .role-badge.viewer {
@@ -110,60 +123,66 @@ html[dir="ltr"] body {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--border-subtle);
   color: #fff;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 1.05rem;
 }
 
 .lang-switch-btn {
   background: linear-gradient(135deg, #ca8a04, #eab308);
   color: #090d16;
   border: none;
-  padding: 6px 12px;
+  padding: 7px 12px;
   border-radius: 9px;
   font-weight: 900;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   cursor: pointer;
 }
 
 .main-wrap {
   max-width: 1120px;
+  width: 100%;
   margin: 0 auto;
-  padding: 16px 14px;
+  padding: 14px 12px;
 }
 
 /* Navigation */
 .fc-nav {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   background: var(--bg-panel);
   padding: 6px;
   border-radius: 14px;
   border: 1px solid var(--border-subtle);
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .fc-nav-btn {
   flex: 1;
-  min-width: 78px;
+  min-width: 76px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 9px 6px;
+  gap: 4px;
+  padding: 10px 8px;
   border: none;
   background: transparent;
   color: var(--text-muted);
   border-radius: 10px;
   font-family: inherit;
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   transition: 0.2s;
   white-space: nowrap;
+}
+
+.fc-nav-btn span:first-child {
+  font-size: 1.2rem;
 }
 
 .fc-nav-btn.active {
@@ -182,7 +201,7 @@ html[dir="ltr"] body {
 /* Sponsors */
 .sponsors-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 10px;
 }
 
@@ -194,22 +213,16 @@ html[dir="ltr"] body {
   text-align: center;
   text-decoration: none;
   color: #ffffff;
-  transition: transform 0.2s;
-}
-
-.sponsor-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--gold);
 }
 
 .sponsor-name {
   font-weight: 800;
   color: var(--gold-light);
-  font-size: 0.92rem;
+  font-size: 0.95rem;
 }
 
 .sponsor-meta {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
   margin-top: 4px;
 }
@@ -234,6 +247,8 @@ html[dir="ltr"] body {
   border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 8px;
   margin-bottom: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .conv-actions {
@@ -254,21 +269,21 @@ html[dir="ltr"] body {
   border: 1px solid var(--border-subtle);
 }
 
-/* Tactical Pitch */
+/* Tactical Pitch - مكبر ومناسب لشاشة الهاتف */
 .pitch-wrap {
   position: relative;
   width: 100%;
-  max-width: 440px;
-  height: 580px;
+  max-width: 100%;
+  height: 540px;
   margin: 0 auto;
   background: repeating-linear-gradient(
     to bottom,
     #0e5838 0px,
-    #0e5838 48px,
-    #0b492e 48px,
-    #0b492e 96px
+    #0e5838 45px,
+    #0b492e 45px,
+    #0b492e 90px
   );
-  border: 3px solid rgba(255, 255, 255, 0.85);
+  border: 3px solid rgba(255, 255, 255, 0.9);
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
@@ -289,8 +304,8 @@ html[dir="ltr"] body {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 90px;
-  height: 90px;
+  width: 88px;
+  height: 88px;
   transform: translate(-50%, -50%);
   border: 2px solid rgba(255, 255, 255, 0.65);
   border-radius: 50%;
@@ -304,19 +319,19 @@ html[dir="ltr"] body {
   align-items: center;
   cursor: pointer;
   z-index: 5;
-  width: 78px;
+  width: 72px;
 }
 
 .pitch-circle {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: linear-gradient(135deg, #090d16, #1e293b);
   border: 2px solid var(--gold);
   color: var(--gold-light);
   font-family: 'Rajdhani', sans-serif;
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 1.05rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -331,13 +346,13 @@ html[dir="ltr"] body {
 
 .pitch-label {
   margin-top: 3px;
-  background: rgba(9, 13, 22, 0.85);
+  background: rgba(9, 13, 22, 0.9);
   color: #ffffff;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 6px;
-  max-width: 78px;
+  max-width: 74px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -347,15 +362,15 @@ html[dir="ltr"] body {
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .kpi-box {
   background: var(--bg-panel);
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
-  padding: 14px 10px;
+  padding: 12px 6px;
   text-align: center;
   position: relative;
   overflow: hidden;
@@ -365,22 +380,22 @@ html[dir="ltr"] body {
   content: "";
   position: absolute;
   bottom: 0;
-  left: 20%;
-  right: 20%;
+  left: 15%;
+  right: 15%;
   height: 2px;
   background: var(--gold);
 }
 
 .kpi-num {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 1.65rem;
+  font-size: 1.55rem;
   font-weight: 800;
   color: var(--gold);
   line-height: 1.1;
 }
 
 .kpi-lbl {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
   font-weight: 700;
   margin-top: 3px;
@@ -390,28 +405,23 @@ html[dir="ltr"] body {
   display: grid;
   grid-template-columns: 1fr 1.4fr;
   gap: 10px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 /* FC 25 PLAYER CARDS */
 .fc-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
 }
 
 .fc-player-card {
   background: linear-gradient(165deg, #1b2838 0%, #0d1520 55%, #07291f 100%);
   border: 2px solid var(--gold);
-  border-radius: 22px;
+  border-radius: 20px;
   padding: 16px;
   position: relative;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(234, 179, 8, 0.08);
-  transition: transform 0.25s ease;
-}
-
-.fc-player-card:hover {
-  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
 
 .fc-card-upper {
@@ -450,7 +460,7 @@ html[dir="ltr"] body {
 }
 
 .fc-cat-tag {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 800;
   color: #34d399;
   margin-top: 4px;
@@ -458,13 +468,13 @@ html[dir="ltr"] body {
 
 .fc-avatar-wrap {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 92px;
+  height: 92px;
 }
 
 .fc-avatar {
-  width: 96px;
-  height: 96px;
+  width: 92px;
+  height: 92px;
   border-radius: 50%;
   object-fit: cover;
   border: 3px solid var(--gold);
@@ -497,14 +507,14 @@ html[dir="ltr"] body {
 }
 
 .fc-matricule-sub {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
 }
 
 .fc-attributes {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 6px 14px;
+  gap: 8px 12px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 14px;
@@ -516,13 +526,13 @@ html[dir="ltr"] body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 .fc-attr-val {
   font-family: 'Rajdhani', sans-serif;
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 1.05rem;
   color: var(--gold-light);
 }
 
@@ -538,24 +548,19 @@ html[dir="ltr"] body {
 
 .fc-card-btn {
   flex: 1;
-  padding: 9px;
+  padding: 10px;
   background: rgba(234, 179, 8, 0.14);
   border: 1px solid var(--gold);
   color: var(--gold-light);
   border-radius: 10px;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
 }
 
-.fc-card-btn:hover {
-  background: var(--gold);
-  color: #090d16;
-}
-
 .fc-edit-mini-btn {
-  padding: 9px 12px;
+  padding: 10px 14px;
   background: rgba(16, 185, 129, 0.16);
   border: 1px solid var(--emerald);
   color: #34d399;
@@ -568,9 +573,9 @@ html[dir="ltr"] body {
 .fc-panel {
   background: var(--bg-panel);
   border: 1px solid var(--border-subtle);
-  border-radius: 18px;
-  padding: 18px;
-  margin-bottom: 16px;
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 14px;
 }
 
 .export-highlight {
@@ -586,7 +591,7 @@ html[dir="ltr"] body {
 .fc-panel-head {
   border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .fc-panel-head h2 {
@@ -596,9 +601,9 @@ html[dir="ltr"] body {
 }
 
 .fc-panel-head p {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .import-box {
@@ -610,23 +615,19 @@ html[dir="ltr"] body {
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 13px;
+  padding: 14px;
   background: rgba(16, 185, 129, 0.14);
   border: 2px dashed var(--emerald);
   color: #34d399;
   border-radius: 12px;
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   cursor: pointer;
-  transition: 0.2s;
-}
-
-.fc-import-label:hover {
-  background: rgba(16, 185, 129, 0.24);
+  text-align: center;
 }
 
 .import-status {
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   color: var(--gold-light);
   text-align: center;
   margin-top: 6px;
@@ -637,9 +638,9 @@ html[dir="ltr"] body {
   background: rgba(16, 185, 129, 0.14);
   color: #34d399;
   border-right: 3px solid var(--emerald);
-  padding: 6px 10px;
+  padding: 7px 10px;
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 800;
   margin: 14px 0 10px;
 }
@@ -650,7 +651,7 @@ html[dir="ltr"] body {
 
 .form-block label {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 700;
   color: #cbd5e1;
   margin-bottom: 5px;
@@ -659,13 +660,13 @@ html[dir="ltr"] body {
 .fc-input,
 .fc-select {
   width: 100%;
-  padding: 10px 12px;
+  padding: 12px 12px;
   background: #090d16;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 10px;
   color: #ffffff;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.95rem;
 }
 
 .grid-2 {
@@ -681,50 +682,39 @@ html[dir="ltr"] body {
 }
 
 /* Buttons */
-.wa-btn {
+.wa-btn, .pdf-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  background: rgba(37, 211, 102, 0.18);
-  color: #4ade80;
-  border: 1px solid var(--wa-green);
-  padding: 5px 10px;
+  padding: 7px 12px;
   border-radius: 8px;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
 }
 
-.wa-btn:hover {
-  background: var(--wa-green);
-  color: #090d16;
+.wa-btn {
+  background: rgba(37, 211, 102, 0.18);
+  color: #4ade80;
+  border: 1px solid var(--wa-green);
 }
 
 .pdf-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   background: rgba(234, 179, 8, 0.18);
   color: var(--gold-light);
   border: 1px solid var(--gold);
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  cursor: pointer;
 }
 
 .pay-chip {
-  padding: 5px 9px;
+  padding: 6px 10px;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 0.76rem;
+  font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: 0.15s;
 }
 
 .pay-chip.paid {
@@ -740,8 +730,8 @@ html[dir="ltr"] body {
 }
 
 .fee-mini-input {
-  width: 64px;
-  padding: 4px 6px;
+  width: 68px;
+  padding: 6px;
   background: #090d16;
   border: 1px solid var(--gold-border);
   border-radius: 6px;
@@ -761,7 +751,7 @@ html[dir="ltr"] body {
 }
 
 .gk-box-title {
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   font-weight: 800;
   color: #34d399;
   margin-bottom: 8px;
@@ -771,76 +761,59 @@ html[dir="ltr"] body {
   background: #090d16;
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .criteria-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   cursor: pointer;
 }
 
 .criteria-item input {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   accent-color: var(--emerald);
 }
 
-.fc-primary-btn {
+.fc-primary-btn, .fc-gold-btn, .fc-secondary-btn, .fc-danger-btn {
   width: 100%;
+  padding: 13px;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fc-primary-btn {
   background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 12px;
-  border-radius: 11px;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 800;
-  cursor: pointer;
   margin-top: 6px;
 }
 
 .fc-gold-btn {
-  width: 100%;
   background: linear-gradient(135deg, #ca8a04, #eab308);
   color: #090d16;
   border: none;
-  padding: 12px;
-  border-radius: 11px;
-  font-family: inherit;
-  font-size: 0.84rem;
-  font-weight: 900;
-  cursor: pointer;
 }
 
 .fc-secondary-btn {
-  width: 100%;
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 12px;
-  border-radius: 11px;
-  font-family: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .fc-danger-btn {
-  width: 100%;
   background: var(--danger);
   color: #ffffff;
   border: none;
-  padding: 11px;
-  border-radius: 10px;
-  font-family: inherit;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .fc-divider {
@@ -860,7 +833,7 @@ html[dir="ltr"] body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 12px;
+  padding: 12px;
   background: #090d16;
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
@@ -868,15 +841,11 @@ html[dir="ltr"] body {
   gap: 10px;
 }
 
-.att-item:hover {
-  border-color: var(--gold-border);
-}
-
 .att-item select {
   background: var(--bg-panel);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 6px 10px;
+  padding: 8px 10px;
   border-radius: 8px;
   font-family: inherit;
   font-weight: 700;
@@ -884,17 +853,18 @@ html[dir="ltr"] body {
 
 .table-container {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   text-align: center;
 }
 
 th, td {
-  padding: 11px 8px;
+  padding: 12px 8px;
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
@@ -908,11 +878,11 @@ th {
 .rate-pill {
   background: var(--gold);
   color: #090d16;
-  padding: 2px 9px;
+  padding: 3px 9px;
   border-radius: 6px;
   font-family: 'Rajdhani', sans-serif;
   font-weight: 800;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
 }
 
 /* Modals */
@@ -920,12 +890,12 @@ th {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.84);
   backdrop-filter: blur(4px);
   z-index: 300;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 14px;
 }
 
 .fc-modal.open {
@@ -961,8 +931,8 @@ th {
   background: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
   border: none;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   font-weight: 900;
   cursor: pointer;
@@ -971,9 +941,9 @@ th {
 .modal-stat-row {
   display: flex;
   justify-content: space-between;
-  padding: 8px 0;
+  padding: 9px 0;
   border-bottom: 1px dashed var(--border-subtle);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   gap: 10px;
 }
 
@@ -981,19 +951,59 @@ th {
   background: rgba(234, 179, 8, 0.06);
   border: 1px solid var(--gold-border);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 12px;
   margin-top: 12px;
 }
 
 .admin-only-title {
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   font-weight: 800;
   color: var(--gold-light);
   margin-bottom: 6px;
 }
 
 .auth-desc {
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
   margin-bottom: 14px;
+}
+
+/* =========================================================
+   تحسينات إضافية خاصة بشاشات الهاتف الصغيرة
+   ========================================================= */
+@media (max-width: 768px) {
+  .top-bar-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .top-actions {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .filter-strip,
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .fc-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pitch-wrap {
+    height: 490px;
+  }
+
+  .pitch-circle {
+    width: 42px;
+    height: 42px;
+    font-size: 0.95rem;
+  }
+
+  .pitch-label {
+    font-size: 0.68rem;
+  }
 }
