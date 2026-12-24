@@ -38,6 +38,14 @@
         <span>🏆</span>
         <span data-i18n="navDashboard">لوحة القيادة</span>
       </button>
+      <button class="fc-nav-btn" onclick="switchTab('tactics', this)">
+        <span>🧩</span>
+        <span data-i18n="navTactics">التكتيك</span>
+      </button>
+      <button class="fc-nav-btn" onclick="switchTab('convocations', this)">
+        <span>📢</span>
+        <span data-i18n="navConvocations">الاستدعاءات</span>
+      </button>
       <button class="fc-nav-btn" onclick="switchTab('training', this)">
         <span>📋</span>
         <span data-i18n="navTraining">التداريب</span>
@@ -52,15 +60,15 @@
       </button>
       <button class="fc-nav-btn admin-only" id="navFinanceBtn" style="display:none;" onclick="switchTab('finance', this)">
         <span>💳</span>
-        <span data-i18n="navFinance">الواجبات الشهرية</span>
+        <span data-i18n="navFinance">المالية</span>
       </button>
       <button class="fc-nav-btn admin-only" id="navManageBtn" style="display:none;" onclick="switchTab('manage', this)">
         <span>🗂️</span>
-        <span data-i18n="navManage">الإدارة والملفات</span>
+        <span data-i18n="navManage">الإدارة</span>
       </button>
     </nav>
 
-    <!-- 1. لوحة القيادة وبطاقات FC 25 -->
+    <!-- 1. لوحة القيادة وبطاقات FC 25 + ركن الرعاة -->
     <section id="tab-dashboard" class="fc-section active">
       <div class="kpi-row" id="kpiRow"></div>
 
@@ -77,9 +85,100 @@
       </div>
 
       <div class="fc-cards-grid" id="playersCardsGrid"></div>
+
+      <!-- ركن الرعاة المحليين -->
+      <div class="fc-panel sponsor-panel" style="margin-top:22px;">
+        <div class="fc-panel-head" style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h2 data-i18n="sponsorsTitle">🤝 شركاء ورعاة الأكاديمية</h2>
+            <p data-i18n="sponsorsSubtitle">المساهمون الرسميون في دعم المواهب الشابة بأكاديمية أدرار.</p>
+          </div>
+        </div>
+        <div id="sponsorsBannerList" class="sponsors-grid"></div>
+      </div>
     </section>
 
-    <!-- 2. قسم التداريب -->
+    <!-- 2. اللوحة التكتيكية التفاعلية -->
+    <section id="tab-tactics" class="fc-section">
+      <div class="fc-panel">
+        <div class="fc-panel-head">
+          <h2 data-i18n="tacticsTitle">🧩 اللوحة التكتيكية التفاعلية (Ardoise Tactique)</h2>
+          <p data-i18n="tacticsSubtitle">اختر الخطة والفئة العمرية، ثم اضغط على أي مركز في الملعب لتعيين لاعب من الفريق.</p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:14px;">
+          <select id="tacticsFormation" class="fc-select" onchange="renderTacticalPitch()">
+            <option value="4-3-3">4-3-3</option>
+            <option value="4-2-3-1">4-2-3-1</option>
+            <option value="3-5-2">3-5-2</option>
+          </select>
+          <select id="tacticsCategory" class="fc-select" onchange="renderTacticalPitch()">
+            <option value="ALL" data-i18n="allCategories">جميع الفئات</option>
+            <option value="U9">U9</option>
+            <option value="U11">U11</option>
+            <option value="U13">U13</option>
+            <option value="U15">U15</option>
+            <option value="U17">U17</option>
+          </select>
+          <button class="fc-secondary-btn" onclick="clearTacticalLineup()" data-i18n="clearPitchBtn">إعادة تعيين</button>
+        </div>
+
+        <div class="pitch-wrap" id="tacticalPitch"></div>
+      </div>
+    </section>
+
+    <!-- 3. استدعاءات المباريات + GPS + التنقل المشترك -->
+    <section id="tab-convocations" class="fc-section">
+      <div class="fc-panel" id="convocationAdminBox" style="display:none;">
+        <div class="fc-panel-head">
+          <h2 data-i18n="createConvTitle">📢 إنشاء استدعاء مباراة جديد</h2>
+          <p data-i18n="createConvDesc">أضف تفاصيل المباراة ورابط موقع الملعب (GPS) ومشاركة التنقل لأولياء الأمور.</p>
+        </div>
+        <form onsubmit="handleSaveConvocation(event)">
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="opponentLabel">الفريق المنافس</label>
+              <input type="text" id="convOpponent" class="fc-input" required placeholder="مثال: أمل آيت أورير" />
+            </div>
+            <div class="form-block">
+              <label data-i18n="thCategory">الفئة</label>
+              <select id="convCategory" class="fc-select">
+                <option value="U9">U9</option>
+                <option value="U11">U11</option>
+                <option value="U13">U13</option>
+                <option value="U15" selected>U15</option>
+                <option value="U17">U17</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="convDateLabel">التاريخ</label>
+              <input type="date" id="convDate" class="fc-input" required />
+            </div>
+            <div class="form-block">
+              <label data-i18n="convTimeLabel">التوقيت</label>
+              <input type="time" id="convTime" class="fc-input" required value="10:00" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="convStadiumLabel">اسم الملعب</label>
+              <input type="text" id="convStadium" class="fc-input" required placeholder="الملعب البلدي" />
+            </div>
+            <div class="form-block">
+              <label data-i18n="convGpsLabel">رابط Google Maps (GPS)</label>
+              <input type="url" id="convGps" class="fc-input" placeholder="https://maps.google.com/..." />
+            </div>
+          </div>
+          <button type="submit" class="fc-primary-btn" data-i18n="saveConvBtn">نشر الاستدعاء للجميع</button>
+        </form>
+      </div>
+
+      <div id="convocationsList" class="conv-list"></div>
+    </section>
+
+    <!-- 4. قسم التداريب -->
     <section id="tab-training" class="fc-section">
       <div class="fc-panel">
         <div class="fc-panel-head">
@@ -115,7 +214,7 @@
       </div>
     </section>
 
-    <!-- 3. سجل المسار الشامل -->
+    <!-- 5. سجل المسار الشامل -->
     <section id="tab-career" class="fc-section">
       <div class="fc-panel">
         <div class="fc-panel-head">
@@ -145,7 +244,7 @@
       </div>
     </section>
 
-    <!-- 4. تسجيل مباراة جديدة (للمسؤول فقط) -->
+    <!-- 6. تسجيل مباراة جديدة (للمسؤول فقط) -->
     <section id="tab-match" class="fc-section">
       <div class="fc-panel">
         <div class="fc-panel-head">
@@ -266,14 +365,14 @@
       </div>
     </section>
 
-    <!-- 5. قسم تدبير الواجبات الشهرية والتأمين (للمسؤول فقط) -->
+    <!-- 7. المالية: الواجبات الشهرية + التأمين + الألبسة + تخفيض الإخوة + وصل PDF + واتساب -->
     <section id="tab-finance" class="fc-section">
       <div class="kpi-row" id="financeKpiRow"></div>
 
       <div class="fc-panel export-highlight">
         <div class="fc-panel-head">
-          <h2 data-i18n="financeTitle">💳 سجل الواجبات الشهرية ورسوم التأمين</h2>
-          <p data-i18n="financeSubtitle">اضغط على أي شهر لتغيير حالته بين (خالص ✅) و(غير خالص ❌) ويتم الحفظ تلقائياً في السحابة.</p>
+          <h2 data-i18n="financeTitle">💳 سجل الواجبات الشهرية ورسوم التأمين والألبسة</h2>
+          <p data-i18n="financeSubtitle">اضغط على أي خانة لتغيير حالتها بين (خالص ✅) و(غير خالص ❌)، مع إصدار وصل PDF وإرسال تذكير واتساب.</p>
         </div>
 
         <div class="grid-2" style="margin-bottom:14px;">
@@ -288,7 +387,9 @@
                 <th data-i18n="thMatricule">رقم الانخراط</th>
                 <th data-i18n="thPlayer">اللاعب</th>
                 <th data-i18n="thMonthlyFee">الواجب (د.م)</th>
-                <th data-i18n="thRegInsurance">التأمين والانخراط</th>
+                <th data-i18n="thDiscount">تخفيض إخوة</th>
+                <th data-i18n="thRegInsurance">التأمين</th>
+                <th data-i18n="thKitPack">الألبسة</th>
                 <th data-i18n="mSep">شتنبر</th>
                 <th data-i18n="mOct">أكتوبر</th>
                 <th data-i18n="mNov">نونبر</th>
@@ -299,7 +400,8 @@
                 <th data-i18n="mApr">أبريل</th>
                 <th data-i18n="mMay">ماي</th>
                 <th data-i18n="mJun">يونيو</th>
-                <th data-i18n="thTotalPaid">المجموع المؤدى</th>
+                <th data-i18n="thTotalPaid">المجموع</th>
+                <th data-i18n="thActions">إجراءات</th>
               </tr>
             </thead>
             <tbody id="financeTableBody"></tbody>
@@ -308,13 +410,22 @@
       </div>
     </section>
 
-    <!-- 6. الإدارة الإدارية والاستيراد والتصدير (للمسؤول فقط) -->
+    <!-- 8. الإدارة: تنبيهات الوثائق الناقصة + Excel + الرعاة + استمارة اللاعب -->
     <section id="tab-manage" class="fc-section">
-      <!-- بطاقة الاستيراد والتصدير السريع لملفات Excel -->
+      <!-- تنبيهات الوثائق الناقصة -->
+      <div class="fc-panel alert-panel" id="missingDocsPanel" style="display:none;">
+        <div class="fc-panel-head">
+          <h2 data-i18n="missingDocsTitle">⚠️ تنبيهات الوثائق الناقصة للتأمين</h2>
+          <p data-i18n="missingDocsDesc">قائمة اللاعبين الذين تنقصهم وثيقة إدارية مع زر تذكير مباشر لولي الأمر عبر واتساب.</p>
+        </div>
+        <div id="missingDocsList" class="att-list"></div>
+      </div>
+
+      <!-- استيراد وتصدير Excel -->
       <div class="fc-panel export-highlight">
         <div class="fc-panel-head">
           <h2 data-i18n="excelSectionTitle">📊 الاستيراد والتصدير المباشر لملفات Excel (.xlsx)</h2>
-          <p data-i18n="excelSectionDesc">استورد لائحة اللاعبين من ملف الإكسيل بضغطة زر واحدة، أو صدّر ملف التأمين والمسار الرياضي.</p>
+          <p data-i18n="excelSectionDesc">استورد لائحة اللاعبين بضغطة زر، أو صدّر ملف التأمين والواجبات والمسار الرياضي.</p>
         </div>
 
         <div class="import-box">
@@ -332,7 +443,23 @@
         </div>
       </div>
 
-      <!-- استمارة التسجيل الإداري والرياضي والمالي الكاملة للاعب -->
+      <!-- إدارة الرعاة المحليين (Sponsors) -->
+      <div class="fc-panel">
+        <div class="fc-panel-head">
+          <h2 data-i18n="manageSponsorsTitle">🤝 إضافة راعي محلي جديد (Sponsor)</h2>
+          <p data-i18n="manageSponsorsDesc">يظهر إعلان الراعي في لوحة القيادة مع عداد تلقائي لعدد النقرات.</p>
+        </div>
+        <form onsubmit="handleAddSponsor(event)">
+          <div class="grid-3">
+            <input type="text" id="sponsorName" class="fc-input" placeholder="اسم الراعي / المحل" required />
+            <input type="url" id="sponsorLink" class="fc-input" placeholder="رابط (واتساب / فيسبوك / موقع)" required />
+            <button type="submit" class="fc-primary-btn" style="margin-top:0;" data-i18n="addSponsorBtn">+ إضافة</button>
+          </div>
+        </form>
+        <div id="adminSponsorsList" class="att-list" style="margin-top:12px;"></div>
+      </div>
+
+      <!-- استمارة التسجيل الكاملة للاعب + DNA -->
       <div class="fc-panel">
         <div class="fc-panel-head">
           <h2 data-i18n="addPlayerTitle">إضافة / تعديل الملف الإداري والرياضي والمالي للاعب</h2>
@@ -414,26 +541,63 @@
             </div>
           </div>
 
-          <div class="grid-2">
+          <div class="grid-3">
             <div class="form-block">
-              <label data-i18n="birthActLabel">رقم عقد الازدياد (Acte de Naissance)</label>
+              <label data-i18n="birthActLabel">رقم عقد الازدياد</label>
               <input type="text" id="newBirthAct" class="fc-input" />
             </div>
             <div class="form-block">
-              <label data-i18n="licenceLabel">رقم الرخصة الجامعية (N° Licence)</label>
+              <label data-i18n="licenceLabel">رقم الرخصة الجامعية</label>
               <input type="text" id="newLicence" class="fc-input" />
+            </div>
+            <div class="form-block">
+              <label data-i18n="medicalCertLabel">الشهادة الطبية</label>
+              <select id="newMedicalCert" class="fc-select">
+                <option value="0" data-i18n="missingOpt">ناقصة</option>
+                <option value="1" data-i18n="doneOpt">متوفرة</option>
+              </select>
             </div>
           </div>
 
-          <div class="section-tag" data-i18n="secFinance">3. الواجبات الشهرية ورسوم الانخراط والتأمين</div>
+          <div class="section-tag" data-i18n="secDna">3. مؤشرات تطور اللاعب (Player DNA / 99)</div>
           <div class="grid-2">
             <div class="form-block">
-              <label data-i18n="monthlyFeeLabel">قيمة الواجب الشهري (بالدرهم) *</label>
+              <label>TECH (التقنية)</label>
+              <input type="number" id="newDnaTech" class="fc-input" value="70" min="1" max="99" />
+            </div>
+            <div class="form-block">
+              <label>TAC (التكتيك)</label>
+              <input type="number" id="newDnaTac" class="fc-input" value="68" min="1" max="99" />
+            </div>
+            <div class="form-block">
+              <label>PHY (البدني والسرعة)</label>
+              <input type="number" id="newDnaPhy" class="fc-input" value="72" min="1" max="99" />
+            </div>
+            <div class="form-block">
+              <label>MEN (الذهني والقتالية)</label>
+              <input type="number" id="newDnaMen" class="fc-input" value="75" min="1" max="99" />
+            </div>
+          </div>
+
+          <div class="section-tag" data-i18n="secFinance">4. الواجبات الشهرية، التأمين، الألبسة، وتخفيض الإخوة</div>
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="monthlyFeeLabel">قيمة الواجب الشهري (د.م) *</label>
               <input type="number" id="newMonthlyFee" class="fc-input" value="100" min="0" required />
             </div>
             <div class="form-block">
-              <label data-i18n="regFeeLabel">واجب الانخراط والتأمين السنوي (بالدرهم)</label>
+              <label data-i18n="discountLabel">تخفيض الإخوة (د.م/شهر)</label>
+              <input type="number" id="newSiblingDiscount" class="fc-input" value="0" min="0" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="regFeeLabel">واجب الانخراط والتأمين السنوي (د.م)</label>
               <input type="number" id="newRegFee" class="fc-input" value="150" min="0" />
+            </div>
+            <div class="form-block">
+              <label data-i18n="kitFeeLabel">حزمة التجهيزات والألبسة (Pack Tenues)</label>
+              <input type="number" id="newKitFee" class="fc-input" value="200" min="0" />
             </div>
           </div>
 
@@ -454,7 +618,18 @@
     </section>
   </main>
 
-  <!-- نافذة تفاصيل مسار اللاعب -->
+  <!-- نافذة اختيار لاعب في اللوحة التكتيكية -->
+  <div class="fc-modal" id="tacticsModal">
+    <div class="fc-modal-card">
+      <div class="fc-modal-top">
+        <h3 id="tacticsModalTitle">اختيار لاعب للمركز</h3>
+        <button class="close-modal-btn" onclick="closeTacticsModal()">✕</button>
+      </div>
+      <div id="tacticsPlayerPicker" class="att-list"></div>
+    </div>
+  </div>
+
+  <!-- نافذة تفاصيل مسار اللاعب + رادار Player DNA -->
   <div class="fc-modal" id="playerModal">
     <div class="fc-modal-card">
       <div class="fc-modal-top">
