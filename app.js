@@ -20,8 +20,56 @@ const auth = getAuth(app);
 
 const MONTHS_KEYS = ["sep", "oct", "nov", "dec", "jan", "feb", "mar", "apr", "may", "jun"];
 
+const FORMATIONS = {
+  "4-3-3": [
+    { slot: "GK", label: "GK", x: 50, y: 90 },
+    { slot: "LB", label: "LB", x: 16, y: 72 },
+    { slot: "LCB", label: "CB", x: 38, y: 75 },
+    { slot: "RCB", label: "CB", x: 62, y: 75 },
+    { slot: "RB", label: "RB", x: 84, y: 72 },
+    { slot: "LCM", label: "CM", x: 26, y: 50 },
+    { slot: "CDM", label: "CDM", x: 50, y: 55 },
+    { slot: "RCM", label: "CM", x: 74, y: 50 },
+    { slot: "LW", label: "LW", x: 20, y: 24 },
+    { slot: "ST", label: "ST", x: 50, y: 18 },
+    { slot: "RW", label: "RW", x: 80, y: 24 }
+  ],
+  "4-2-3-1": [
+    { slot: "GK", label: "GK", x: 50, y: 90 },
+    { slot: "LB", label: "LB", x: 16, y: 73 },
+    { slot: "LCB", label: "CB", x: 38, y: 76 },
+    { slot: "RCB", label: "CB", x: 62, y: 76 },
+    { slot: "RB", label: "RB", x: 84, y: 73 },
+    { slot: "LDM", label: "CDM", x: 35, y: 56 },
+    { slot: "RDM", label: "CDM", x: 65, y: 56 },
+    { slot: "LAM", label: "LW", x: 20, y: 36 },
+    { slot: "CAM", label: "CAM", x: 50, y: 38 },
+    { slot: "RAM", label: "RW", x: 80, y: 36 },
+    { slot: "ST", label: "ST", x: 50, y: 18 }
+  ],
+  "3-5-2": [
+    { slot: "GK", label: "GK", x: 50, y: 90 },
+    { slot: "LCB", label: "CB", x: 25, y: 74 },
+    { slot: "CB", label: "CB", x: 50, y: 76 },
+    { slot: "RCB", label: "CB", x: 75, y: 74 },
+    { slot: "LWB", label: "LWB", x: 14, y: 50 },
+    { slot: "LCM", label: "CM", x: 32, y: 52 },
+    { slot: "CDM", label: "CDM", x: 50, y: 56 },
+    { slot: "RCM", label: "CM", x: 68, y: 52 },
+    { slot: "RWB", label: "RWB", x: 86, y: 50 },
+    { slot: "LS", label: "ST", x: 36, y: 22 },
+    { slot: "RS", label: "ST", x: 64, y: 22 }
+  ]
+};
+
+let tacticalLineup = JSON.parse(localStorage.getItem("adrar_lineup") || "{}");
+let activeTacticalSlot = null;
+let playersList = [];
+let convocationsList = [];
+let sponsorsList = [];
+
 // =========================================================================
-// 2. قاموس الترجمة الكامل (العربية الفصحى / الفرنسية)
+// 2. قاموس الترجمة الكامل (العربية / الفرنسية)
 // =========================================================================
 const i18n = {
   ar: {
@@ -30,11 +78,30 @@ const i18n = {
     roleViewer: "وضع الاطلاع",
     roleAdmin: "صلاحية المسؤول",
     navDashboard: "لوحة القيادة",
+    navTactics: "التكتيك",
+    navConvocations: "الاستدعاءات",
     navTraining: "التداريب",
     navCareer: "سجل المسار",
     navMatch: "+ مباراة",
-    navFinance: "الواجبات الشهرية",
-    navManage: "الإدارة والملفات",
+    navFinance: "المالية",
+    navManage: "الإدارة",
+    sponsorsTitle: "🤝 شركاء ورعاة الأكاديمية",
+    sponsorsSubtitle: "المساهمون الرسميون في دعم المواهب الشابة بأكاديمية أدرار.",
+    manageSponsorsTitle: "🤝 إضافة راعي محلي جديد (Sponsor)",
+    manageSponsorsDesc: "يظهر إعلان الراعي في لوحة القيادة مع عداد تلقائي لعدد النقرات.",
+    addSponsorBtn: "+ إضافة",
+    createConvTitle: "📢 إنشاء استدعاء مباراة جديد",
+    createConvDesc: "أضف تفاصيل المباراة ورابط موقع الملعب (GPS) ومشاركة التنقل لأولياء الأمور.",
+    convDateLabel: "التاريخ",
+    convTimeLabel: "التوقيت",
+    convStadiumLabel: "اسم الملعب",
+    convGpsLabel: "رابط Google Maps (GPS)",
+    saveConvBtn: "نشر الاستدعاء للجميع",
+    missingDocsTitle: "⚠️ تنبيهات الوثائق الناقصة للتأمين",
+    missingDocsDesc: "قائمة اللاعبين الذين تنقصهم وثيقة إدارية مع زر تذكير مباشر لولي الأمر عبر واتساب.",
+    tacticsTitle: "🧩 اللوحة التكتيكية التفاعلية (Ardoise Tactique)",
+    tacticsSubtitle: "اختر الخطة والفئة العمرية، ثم اضغط على أي مركز في الملعب لتعيين لاعب من الفريق.",
+    clearPitchBtn: "إعادة تعيين",
     kpiPlayers: "اللاعبون المسجلون",
     kpiGoals: "إجمالي الأهداف",
     kpiAttendance: "معدل المواظبة",
@@ -72,6 +139,9 @@ const i18n = {
     thPenalties: "ركلات الجزاء",
     thCleanSheets: "شباك نظيفة",
     thRating: "التقييم",
+    thDiscount: "تخفيض إخوة",
+    thKitPack: "الألبسة",
+    thActions: "إجراءات",
     careerTitle: "السجل الإحصائي لمسار اللاعبين",
     careerSubtitle: "بيانات دقيقة ومحدثة لحظياً لجميع عناصر الأكاديمية.",
     matchTitle: "إدخال ورقة مباراة وتقييم الأداء",
@@ -102,10 +172,10 @@ const i18n = {
     critSpirit: "القتالية والمساندة الجماعية (+0.5)",
     critFocus: "التركيز الذهني وتفادي الأخطاء (+0.5)",
     saveMatchBtn: "حفظ المباراة ونشر التحديث",
-    financeTitle: "💳 سجل الواجبات الشهرية ورسوم التأمين",
-    financeSubtitle: "اضغط على أي شهر لتغيير حالته بين (خالص ✅) و(غير خالص ❌) ويتم الحفظ تلقائياً في السحابة.",
+    financeTitle: "💳 سجل الواجبات الشهرية ورسوم التأمين والألبسة",
+    financeSubtitle: "اضغط على أي خانة لتغيير حالتها بين (خالص ✅) و(غير خالص ❌)، مع إصدار وصل PDF وإرسال تذكير واتساب.",
     thMonthlyFee: "الواجب (د.م)",
-    thRegInsurance: "التأمين والانخراط",
+    thRegInsurance: "التأمين",
     mSep: "شتنبر",
     mOct: "أكتوبر",
     mNov: "نونبر",
@@ -116,11 +186,11 @@ const i18n = {
     mApr: "أبريل",
     mMay: "ماي",
     mJun: "يونيو",
-    thTotalPaid: "المجموع المؤدى",
+    thTotalPaid: "المجموع",
     paidText: "خالص",
     unpaidText: "غير خالص",
     excelSectionTitle: "📊 الاستيراد والتصدير المباشر لملفات Excel (.xlsx)",
-    excelSectionDesc: "استورد لائحة اللاعبين من ملف الإكسيل بضغطة زر واحدة، أو صدّر ملف التأمين والواجبات الشهرية والمسار الرياضي.",
+    excelSectionDesc: "استورد لائحة اللاعبين بضغطة زر، أو صدّر ملف التأمين والواجبات والمسار الرياضي.",
     importExcelBtn: "⬆️ استيراد ملف Excel للاعبين (رفع مباشر للسحابة)",
     exportExcelAdminBtn: "⬇️ ملف الإدارة والتأمين (.xlsx)",
     exportExcelFinanceBtn: "⬇️ سجل الواجبات الشهرية (.xlsx)",
@@ -129,7 +199,8 @@ const i18n = {
     addPlayerSubtitle: "جميع المعطيات الإدارية والمالية محمية ولا تظهر إلا للمسؤول المصرح له.",
     secIdentity: "1. الهوية والبيانات الرياضية",
     secGuardian: "2. بيانات ولي الأمر والوثائق القانونية",
-    secFinance: "3. الواجبات الشهرية ورسوم الانخراط والتأمين",
+    secDna: "3. مؤشرات تطور اللاعب (Player DNA / 99)",
+    secFinance: "4. الواجبات الشهرية، التأمين، الألبسة، وتخفيض الإخوة",
     playerNameArLabel: "الاسم الكامل للاعب (بالعربية) *",
     playerNameFrLabel: "الاسم الكامل للاعب (بالفرنسية) *",
     matriculeLabel: "رقم التسجيل (Matricule) *",
@@ -139,10 +210,15 @@ const i18n = {
     guardianCinLabel: "رقم البطاقة الوطنية لولي الأمر (CIN) *",
     phoneLabel: "رقم هاتف ولي الأمر *",
     addressLabel: "العنوان الكامل",
-    birthActLabel: "رقم عقد الازدياد (Acte de Naissance)",
-    licenceLabel: "رقم الرخصة الجامعية (N° Licence)",
-    monthlyFeeLabel: "قيمة الواجب الشهري (بالدرهم) *",
-    regFeeLabel: "واجب الانخراط والتأمين السنوي (بالدرهم)",
+    birthActLabel: "رقم عقد الازدياد",
+    licenceLabel: "رقم الرخصة الجامعية",
+    medicalCertLabel: "الشهادة الطبية",
+    missingOpt: "ناقصة",
+    doneOpt: "متوفرة",
+    monthlyFeeLabel: "قيمة الواجب الشهري (د.م) *",
+    discountLabel: "تخفيض الإخوة (د.م/شهر)",
+    regFeeLabel: "واجب الانخراط والتأمين السنوي (د.م)",
+    kitFeeLabel: "حزمة التجهيزات والألبسة (Pack Tenues)",
     playerPhotoLabel: "الصورة الشخصية للاعب (تُضغط تلقائياً)",
     addPlayerBtn: "حفظ ونشر ملف اللاعب",
     updatePlayerBtn: "تحديث بيانات اللاعب",
@@ -175,12 +251,31 @@ const i18n = {
     academySubtitle: "Plateforme officielle de suivi du parcours et gestion administrative",
     roleViewer: "Mode Consultation",
     roleAdmin: "Administrateur",
-    navDashboard: "Tableau de bord",
+    navDashboard: "Accueil",
+    navTactics: "Tactique",
+    navConvocations: "Convocations",
     navTraining: "Entraînements",
     navCareer: "Parcours",
     navMatch: "+ Match",
-    navFinance: "Cotisations",
-    navManage: "Gestion & Excel",
+    navFinance: "Finances",
+    navManage: "Gestion",
+    sponsorsTitle: "🤝 Partenaires & Sponsors",
+    sponsorsSubtitle: "Nos partenaires officiels qui soutiennent les jeunes talents.",
+    manageSponsorsTitle: "🤝 Ajouter un Sponsor local",
+    manageSponsorsDesc: "Affiché sur le tableau de bord avec compteur de clics en temps réel.",
+    addSponsorBtn: "+ Ajouter",
+    createConvTitle: "📢 Publier une convocation de match",
+    createConvDesc: "Ajoutez les détails du match, le lien GPS et le covoiturage.",
+    convDateLabel: "Date",
+    convTimeLabel: "Heure",
+    convStadiumLabel: "Stade",
+    convGpsLabel: "Lien Google Maps (GPS)",
+    saveConvBtn: "Publier la convocation",
+    missingDocsTitle: "⚠️ Alertes Pièces Manquantes (Assurance)",
+    missingDocsDesc: "Joueurs avec documents manquants et rappel WhatsApp en un clic.",
+    tacticsTitle: "🧩 Ardoise Tactique Interactive",
+    tacticsSubtitle: "Choisissez la formation et cliquez sur un poste pour y placer un joueur.",
+    clearPitchBtn: "Réinitialiser",
     kpiPlayers: "Joueurs inscrits",
     kpiGoals: "Total des buts",
     kpiAttendance: "Taux d'assiduité",
@@ -218,6 +313,9 @@ const i18n = {
     thPenalties: "Penaltys",
     thCleanSheets: "Clean Sheets",
     thRating: "Note",
+    thDiscount: "Remise Fratrie",
+    thKitPack: "Pack Tenues",
+    thActions: "Actions",
     careerTitle: "Historique statistique du parcours",
     careerSubtitle: "Données précises et synchronisées en temps réel.",
     matchTitle: "Saisie de match et évaluation",
@@ -248,10 +346,10 @@ const i18n = {
     critSpirit: "Combativité et esprit collectif (+0.5)",
     critFocus: "Concentration et maîtrise technique (+0.5)",
     saveMatchBtn: "Enregistrer et publier",
-    financeTitle: "💳 Registre des cotisations mensuelles et assurances",
-    financeSubtitle: "Cliquez sur un mois pour basculer entre (Payé ✅) et (Impayé ❌) avec sauvegarde automatique.",
-    thMonthlyFee: "Cotisation (DH)",
-    thRegInsurance: "Assurance / Inscr.",
+    financeTitle: "💳 Registre des cotisations, assurances et packs tenues",
+    financeSubtitle: "Cliquez pour basculer (Payé ✅ / Impayé ❌), générer un reçu PDF ou envoyer un rappel WhatsApp.",
+    thMonthlyFee: "Cotisation",
+    thRegInsurance: "Assurance",
     mSep: "Sep",
     mOct: "Oct",
     mNov: "Nov",
@@ -262,11 +360,11 @@ const i18n = {
     mApr: "Avr",
     mMay: "Mai",
     mJun: "Juin",
-    thTotalPaid: "Total Payé",
+    thTotalPaid: "Total",
     paidText: "Payé",
     unpaidText: "Impayé",
     excelSectionTitle: "📊 Importation et Exportation directe Excel (.xlsx)",
-    excelSectionDesc: "Importez la liste des joueurs depuis votre fichier Excel en un clic, ou exportez les listes d'assurance, cotisations et parcours.",
+    excelSectionDesc: "Importez la liste des joueurs en un clic ou exportez vos bilans.",
     importExcelBtn: "⬆️ Importer fichier Excel des joueurs (Cloud)",
     exportExcelAdminBtn: "⬇️ Liste Assurance / Admin (.xlsx)",
     exportExcelFinanceBtn: "⬇️ Registre Cotisations (.xlsx)",
@@ -275,7 +373,8 @@ const i18n = {
     addPlayerSubtitle: "Les données personnelles et financières sont strictement réservées à l'administrateur.",
     secIdentity: "1. Identité et données sportives",
     secGuardian: "2. Tuteur légal et documents administratifs",
-    secFinance: "3. Cotisations mensuelles et assurance annuelle",
+    secDna: "3. Radar de progression (Player DNA / 99)",
+    secFinance: "4. Cotisations, Assurance, Pack Tenues et Remise Fratrie",
     playerNameArLabel: "Nom complet du joueur (Arabe) *",
     playerNameFrLabel: "Nom complet du joueur (Français) *",
     matriculeLabel: "Numéro de Matricule *",
@@ -287,8 +386,13 @@ const i18n = {
     addressLabel: "Adresse complète",
     birthActLabel: "N° Acte de Naissance",
     licenceLabel: "N° Licence",
-    monthlyFeeLabel: "Montant de la cotisation mensuelle (DH) *",
-    regFeeLabel: "Frais d'inscription et assurance annuelle (DH)",
+    medicalCertLabel: "Certificat médical",
+    missingOpt: "Manquant",
+    doneOpt: "Fourni",
+    monthlyFeeLabel: "Cotisation mensuelle (DH) *",
+    discountLabel: "Remise Fratrie (DH/mois)",
+    regFeeLabel: "Assurance & inscription annuelle (DH)",
+    kitFeeLabel: "Pack Équipements / Tenues (DH)",
     playerPhotoLabel: "Photo du joueur (optimisée automatiquement)",
     addPlayerBtn: "Enregistrer et publier le dossier",
     updatePlayerBtn: "Mettre à jour le dossier",
@@ -321,71 +425,59 @@ const i18n = {
 let currentLang = localStorage.getItem("adrar_lang") || "ar";
 let isAdmin = false;
 let compressedPhotoBase64 = "";
-let playersList = [];
 
 const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' fill='%230f172a'/><circle cx='60' cy='44' r='22' fill='%23eab308'/><path d='M24 108c0-20 16-34 36-34s36 14 36 34' fill='%2310b981'/></svg>";
 
 function getDefaultPayments() {
   return {
     registrationPaid: false,
+    kitPaid: false,
     months: { sep: false, oct: false, nov: false, dec: false, jan: false, feb: false, mar: false, apr: false, may: false, jun: false }
   };
 }
 
 // =========================================================================
-// 3. المزامنة السحابية الفورية وإدارة الصلاحيات
+// 3. المزامنة السحابية مع Firestore (اللاعبون + الاستدعاءات + الرعاة)
 // =========================================================================
 onAuthStateChanged(auth, (user) => {
   setAdminState(!!user);
   renderAll();
 });
 
-const playersQuery = query(collection(db, "players"), orderBy("shirtNumber", "asc"));
-onSnapshot(playersQuery, (snapshot) => {
-  playersList = snapshot.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
+onSnapshot(query(collection(db, "players"), orderBy("shirtNumber", "asc")), (snap) => {
+  playersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
   renderAll();
-}, (error) => {
-  console.error("Firestore error:", error);
+});
+
+onSnapshot(collection(db, "convocations"), (snap) => {
+  convocationsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  renderConvocations();
+});
+
+onSnapshot(collection(db, "sponsors"), (snap) => {
+  sponsorsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  renderSponsors();
 });
 
 function setAdminState(adminStatus) {
   isAdmin = adminStatus;
   const badge = document.getElementById("roleIndicator");
-  const navMatch = document.getElementById("navMatchBtn");
-  const navFinance = document.getElementById("navFinanceBtn");
-  const navManage = document.getElementById("navManageBtn");
-  const adminTraining = document.getElementById("adminTrainingControls");
-  const loggedOutView = document.getElementById("authLoggedOutView");
-  const loggedInView = document.getElementById("authLoggedInView");
+  document.getElementById("navMatchBtn").style.display = isAdmin ? "flex" : "none";
+  document.getElementById("navFinanceBtn").style.display = isAdmin ? "flex" : "none";
+  document.getElementById("navManageBtn").style.display = isAdmin ? "flex" : "none";
+  document.getElementById("adminTrainingControls").style.display = isAdmin ? "block" : "none";
+  document.getElementById("convocationAdminBox").style.display = isAdmin ? "block" : "none";
+  document.getElementById("authLoggedOutView").style.display = isAdmin ? "none" : "block";
+  document.getElementById("authLoggedInView").style.display = isAdmin ? "block" : "none";
 
-  if (isAdmin) {
-    badge.className = "role-badge admin";
-    badge.textContent = t("roleAdmin");
-    navMatch.style.display = "flex";
-    navFinance.style.display = "flex";
-    navManage.style.display = "flex";
-    adminTraining.style.display = "block";
-    loggedOutView.style.display = "none";
-    loggedInView.style.display = "block";
-  } else {
-    badge.className = "role-badge viewer";
-    badge.textContent = t("roleViewer");
-    navMatch.style.display = "none";
-    navFinance.style.display = "none";
-    navManage.style.display = "none";
-    adminTraining.style.display = "none";
-    loggedOutView.style.display = "block";
-    loggedInView.style.display = "none";
-  }
+  badge.className = isAdmin ? "role-badge admin" : "role-badge viewer";
+  badge.textContent = isAdmin ? t("roleAdmin") : t("roleViewer");
 }
 
 window.handleAdminLogin = async function(e) {
   e.preventDefault();
-  const email = document.getElementById("adminEmail").value.trim();
-  const password = document.getElementById("adminPassword").value;
-
   try {
-    await signInWithEmailAndPassword(auth, email, password);
+    await signInWithEmailAndPassword(auth, document.getElementById("adminEmail").value.trim(), document.getElementById("adminPassword").value);
     closeAuthModal();
   } catch (err) {
     alert(currentLang === "ar" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة." : "E-mail ou mot de passe incorrect.");
@@ -399,7 +491,331 @@ window.handleAdminLogout = async function() {
 };
 
 // =========================================================================
-// 4. حساب السن تلقائياً وضغط الصورة وحفظ الملفات
+// 4. روابط واتساب الذكية
+// =========================================================================
+function buildWhatsAppNumber(rawPhone) {
+  if (!rawPhone) return "";
+  let digits = String(rawPhone).replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = "212" + digits.slice(1);
+  else if (digits.length === 9 && (digits.startsWith("6") || digits.startsWith("7"))) digits = "212" + digits;
+  return digits;
+}
+
+function getFinanceWhatsAppUrl(player) {
+  const waNum = buildWhatsAppNumber(player.phone);
+  if (!waNum) return "#";
+  const st = getPlayerPaidStats(player);
+  const unpaidMonths = MONTHS_KEYS
+    .filter(m => !st.payments.months[m])
+    .map(m => t("m" + m.charAt(0).toUpperCase() + m.slice(1)));
+
+  const msg = currentLang === "ar"
+    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، معكم إدارة أكاديمية أدرار لكرة القدم. نذكركم بالواجبات الشهرية الخاصة باللاعب ${player.nameAr} (${st.effectiveMonthly} د.م/شهر). الأشهر المتبقية: ${unpaidMonths.length ? unpaidMonths.join("، ") : "لا يوجد"}. شكراً لتعاونكم ⚽`
+    : `Bonjour ${player.guardianName || ""}, Académie Adrar. Rappel cotisations de ${player.nameFr || player.nameAr} (${st.effectiveMonthly} DH/mois). Mois restants : ${unpaidMonths.length ? unpaidMonths.join(", ") : "Aucun"}. Merci ⚽`;
+
+  return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+}
+
+function getMissingDocsWhatsAppUrl(player, missingArr) {
+  const waNum = buildWhatsAppNumber(player.phone);
+  if (!waNum) return "#";
+  const msg = currentLang === "ar"
+    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، إدارة أكاديمية أدرار لكرة القدم. لإتمام ملف تأمين اللاعب ${player.nameAr}، المرجو موافاتنا بالوثائق الناقصة التالية: ${missingArr.join("، ")}. شكراً لكم ⚽`
+    : `Bonjour ${player.guardianName || ""}, Académie Adrar. Pour finaliser l'assurance de ${player.nameFr || player.nameAr}, merci de fournir : ${missingArr.join(", ")}. Merci ⚽`;
+  return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+}
+
+// =========================================================================
+// 5. وصل الأداء PDF (طباعة أو حفظ كـ PDF)
+// =========================================================================
+window.printPaymentReceipt = function(playerId) {
+  const p = playersList.find(item => item.id === playerId);
+  if (!p) return;
+  const st = getPlayerPaidStats(p);
+  const paidMonthsNames = MONTHS_KEYS
+    .filter(m => st.payments.months[m])
+    .map(m => t("m" + m.charAt(0).toUpperCase() + m.slice(1)))
+    .join("، ");
+
+  const win = window.open("", "_blank", "width=650,height=700");
+  win.document.write(`
+    <html dir="rtl" lang="ar">
+    <head>
+      <title>وصل أداء - ${p.nameAr}</title>
+      <style>
+        body { font-family: 'Cairo', Arial, sans-serif; padding: 30px; color: #0f172a; }
+        .box { border: 2px solid #064e3b; border-radius: 12px; padding: 24px; max-width: 550px; margin: auto; }
+        h1 { color: #064e3b; margin: 0 0 6px; font-size: 22px; text-align:center; }
+        .sub { text-align:center; color:#ca8a04; font-weight:bold; margin-bottom:20px; }
+        .row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #cbd5e1; }
+        .total { font-size: 18px; font-weight: 900; color: #064e3b; margin-top: 14px; text-align:center; }
+        .sign { display:flex; justify-content:space-between; margin-top:40px; font-size:13px; }
+      </style>
+    </head>
+    <body>
+      <div class="box">
+        <h1>⚽ أكاديمية أدرار لكرة القدم</h1>
+        <div class="sub">وصل أداء الواجبات الشهرية والتأمين</div>
+        <div class="row"><span>تاريخ الإصدار:</span><strong>${new Date().toLocaleDateString("fr-MA")}</strong></div>
+        <div class="row"><span>اللاعب:</span><strong>${p.nameAr} (${p.category})</strong></div>
+        <div class="row"><span>رقم الانخراط:</span><strong>${p.matricule || "-"}</strong></div>
+        <div class="row"><span>ولي الأمر:</span><strong>${p.guardianName || "-"}</strong></div>
+        <div class="row"><span>الواجب الشهري (بعد التخفيض):</span><strong>${st.effectiveMonthly} د.م</strong></div>
+        <div class="row"><span>التأمين والانخراط السنوي:</span><strong>${st.payments.registrationPaid ? `خالص (${st.regFee} د.م)` : "غير خالص"}</strong></div>
+        <div class="row"><span>حزمة الألبسة (Pack Tenues):</span><strong>${st.payments.kitPaid ? `خالص (${st.kitFee} د.م)` : "غير خالص"}</strong></div>
+        <div class="row"><span>الأشهر المؤداة (${st.paidMonthsCount}):</span><strong>${paidMonthsNames || "لا يوجد"}</strong></div>
+        <div class="total">المجموع الإجمالي المؤدى: ${st.totalPaid} درهم</div>
+        <div class="sign"><span>توقيع ولي الأمر</span><span>خاتم وتوقيع الإدارة</span></div>
+      </div>
+      <script>window.onload = () => window.print();<\/script>
+    </body>
+    </html>
+  `);
+  win.document.close();
+};
+
+// =========================================================================
+// 6. تنبيهات الوثائق الناقصة (Alertes Pièces Manquantes)
+// =========================================================================
+function getMissingDocs(p) {
+  const missing = [];
+  if (!p.photo) missing.push(currentLang === "ar" ? "الصورة الشخصية" : "Photo");
+  if (!p.guardianCin) missing.push("CIN");
+  if (!p.birthAct) missing.push(currentLang === "ar" ? "عقد الازدياد" : "Acte de naissance");
+  if (!p.licence) missing.push(currentLang === "ar" ? "الرخصة" : "Licence");
+  if (!p.medicalCert) missing.push(currentLang === "ar" ? "الشهادة الطبية" : "Certificat médical");
+  return missing;
+}
+
+function renderMissingDocsAlerts() {
+  if (!isAdmin) return;
+  const panel = document.getElementById("missingDocsPanel");
+  const list = document.getElementById("missingDocsList");
+  const playersWithMissing = playersList
+    .map(p => ({ p, missing: getMissingDocs(p) }))
+    .filter(item => item.missing.length > 0);
+
+  if (!playersWithMissing.length) {
+    panel.style.display = "none";
+    return;
+  }
+
+  panel.style.display = "block";
+  list.innerHTML = playersWithMissing.map(({ p, missing }) => `
+    <div class="att-item">
+      <div>
+        <strong>${getPlayerName(p)}</strong> <span style="color:var(--gold-light); font-size:0.74rem;">(${p.category})</span>
+        <div style="font-size:0.75rem; color:#fca5a5;">${missing.join(" • ")}</div>
+      </div>
+      ${p.phone ? `<a class="wa-btn" href="${getMissingDocsWhatsAppUrl(p, missing)}" target="_blank" rel="noopener">💬</a>` : ""}
+    </div>
+  `).join("");
+}
+
+// =========================================================================
+// 7. استدعاءات المباريات + GPS + التنقل المشترك
+// =========================================================================
+window.handleSaveConvocation = async function(e) {
+  e.preventDefault();
+  if (!isAdmin) return;
+  const convId = "CONV-" + Date.now();
+  await setDoc(doc(db, "convocations", convId), {
+    id: convId,
+    opponent: document.getElementById("convOpponent").value.trim(),
+    category: document.getElementById("convCategory").value,
+    date: document.getElementById("convDate").value,
+    time: document.getElementById("convTime").value,
+    stadium: document.getElementById("convStadium").value.trim(),
+    gps: document.getElementById("convGps").value.trim(),
+    carpools: []
+  });
+  e.target.reset();
+};
+
+window.addCarpoolOffer = async function(convId) {
+  const c = convocationsList.find(x => x.id === convId);
+  if (!c) return;
+  const name = prompt(currentLang === "ar" ? "اسم ولي الأمر:" : "Nom du parent :");
+  if (!name) return;
+  const seats = prompt(currentLang === "ar" ? "عدد المقاعد المتاحة في السيارة:" : "Nombre de places disponibles :", "2");
+  if (!seats) return;
+  const updated = [...(c.carpools || []), `${name} (${seats} مقاعد)`];
+  await setDoc(doc(db, "convocations", convId), { ...c, carpools: updated });
+};
+
+window.deleteConvocation = async function(convId) {
+  if (!isAdmin) return;
+  await deleteDoc(doc(db, "convocations", convId));
+};
+
+function renderConvocations() {
+  const wrap = document.getElementById("convocationsList");
+  if (!wrap) return;
+  if (!convocationsList.length) {
+    wrap.innerHTML = `<div class="fc-panel" style="text-align:center; color:var(--text-muted);">${currentLang === "ar" ? "لا توجد استدعاءات مباريات حالياً." : "Aucune convocation pour le moment."}</div>`;
+    return;
+  }
+
+  wrap.innerHTML = convocationsList.map(c => {
+    const shareText = `📢 استدعاء مباراة - أكاديمية أدرار لكرة القدم\nالفئة: ${c.category}\nالمنافس: ${c.opponent}\nالتاريخ: ${c.date} الساعة ${c.time}\nالملعب: ${c.stadium}${c.gps ? `\nالموقع (GPS): ${c.gps}` : ""}`;
+    const waShare = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    const carpoolHtml = (c.carpools || []).map(cp => `<span class="pay-chip paid" style="cursor:default;">🚗 ${cp}</span>`).join(" ");
+
+    return `
+      <div class="conv-card">
+        <div class="conv-top">
+          <strong style="color:var(--gold-light); font-size:1.05rem;">أكاديمية أدرار VS ${c.opponent}</strong>
+          <span class="rate-pill">${c.category}</span>
+        </div>
+        <div class="modal-stat-row"><span>📅 ${t("convDateLabel")}:</span><strong>${c.date} • ${c.time}</strong></div>
+        <div class="modal-stat-row"><span>🏟️ ${t("convStadiumLabel")}:</span><strong>${c.stadium}</strong></div>
+        ${carpoolHtml ? `<div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:6px;">${carpoolHtml}</div>` : ""}
+        <div class="conv-actions">
+          ${c.gps ? `<a class="pdf-btn" href="${c.gps}" target="_blank" rel="noopener">📍 GPS</a>` : ""}
+          <button class="fc-secondary-btn" style="width:auto; padding:6px 12px;" onclick="addCarpoolOffer('${c.id}')">🚗 + تنقل مشترك</button>
+          <a class="wa-btn" href="${waShare}" target="_blank" rel="noopener">💬 مشاركة واتساب</a>
+          ${isAdmin ? `<button class="fc-danger-btn" style="width:auto; padding:6px 10px;" onclick="deleteConvocation('${c.id}')">🗑️</button>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+// =========================================================================
+// 8. ركن الرعاة المحليين (Sponsors)
+// =========================================================================
+window.handleAddSponsor = async function(e) {
+  e.preventDefault();
+  if (!isAdmin) return;
+  const id = "SP-" + Date.now();
+  await setDoc(doc(db, "sponsors", id), {
+    id,
+    name: document.getElementById("sponsorName").value.trim(),
+    link: document.getElementById("sponsorLink").value.trim(),
+    clicks: 0
+  });
+  e.target.reset();
+};
+
+window.trackSponsorClick = async function(sponsorId) {
+  const s = sponsorsList.find(x => x.id === sponsorId);
+  if (!s) return;
+  await setDoc(doc(db, "sponsors", sponsorId), { ...s, clicks: (s.clicks || 0) + 1 });
+};
+
+window.deleteSponsor = async function(sponsorId) {
+  if (!isAdmin) return;
+  await deleteDoc(doc(db, "sponsors", sponsorId));
+};
+
+function renderSponsors() {
+  const wrap = document.getElementById("sponsorsBannerList");
+  const adminWrap = document.getElementById("adminSponsorsList");
+  if (wrap) {
+    wrap.innerHTML = sponsorsList.length
+      ? sponsorsList.map(s => `
+          <a class="sponsor-card" href="${s.link}" target="_blank" rel="noopener" onclick="trackSponsorClick('${s.id}')">
+            <div class="sponsor-name">${s.name}</div>
+            <div class="sponsor-meta">👆 ${s.clicks || 0} ${currentLang === "ar" ? "نقرة" : "clics"}</div>
+          </a>
+        `).join("")
+      : `<div style="color:var(--text-muted); font-size:0.82rem;">${currentLang === "ar" ? "مساحة متاحة للرعاة والشركاء المحليين." : "Espace réservé aux partenaires locaux."}</div>`;
+  }
+  if (adminWrap && isAdmin) {
+    adminWrap.innerHTML = sponsorsList.map(s => `
+      <div class="att-item">
+        <div><strong>${s.name}</strong> <span style="color:var(--gold-light); font-size:0.75rem;">(${s.clicks || 0} نقرات)</span></div>
+        <button class="fc-danger-btn" style="width:auto; padding:4px 10px;" onclick="deleteSponsor('${s.id}')">🗑️</button>
+      </div>
+    `).join("");
+  }
+}
+
+// =========================================================================
+// 9. رادار تطور اللاعب (Player DNA SVG)
+// =========================================================================
+function buildPlayerDnaSvg(dna) {
+  const tech = Number(dna?.tech ?? 70);
+  const tac = Number(dna?.tac ?? 68);
+  const phy = Number(dna?.phy ?? 72);
+  const men = Number(dna?.men ?? 75);
+
+  const cx = 100, cy = 100, maxR = 68;
+  const pTech = `${cx},${cy - (tech / 100) * maxR}`;
+  const pTac = `${cx + (tac / 100) * maxR},${cy}`;
+  const pPhy = `${cx},${cy + (phy / 100) * maxR}`;
+  const pMen = `${cx - (men / 100) * maxR},${cy}`;
+
+  return `
+    <div class="radar-wrap">
+      <svg width="200" height="200" viewBox="0 0 200 200">
+        <polygon points="100,32 168,100 100,168 32,100" fill="none" stroke="rgba(255,255,255,0.18)" />
+        <polygon points="100,66 134,100 100,134 66,100" fill="none" stroke="rgba(255,255,255,0.12)" />
+        <line x1="100" y1="32" x2="100" y2="168" stroke="rgba(255,255,255,0.12)" />
+        <line x1="32" y1="100" x2="168" y2="100" stroke="rgba(255,255,255,0.12)" />
+        <polygon points="${pTech} ${pTac} ${pPhy} ${pMen}" fill="rgba(234,179,8,0.3)" stroke="#eab308" stroke-width="2" />
+        <text x="100" y="20" text-anchor="middle" fill="#fef08a" font-size="11" font-weight="bold">TECH ${tech}</text>
+        <text x="184" y="104" text-anchor="end" fill="#34d399" font-size="11" font-weight="bold">TAC ${tac}</text>
+        <text x="100" y="190" text-anchor="middle" fill="#34d399" font-size="11" font-weight="bold">PHY ${phy}</text>
+        <text x="16" y="104" text-anchor="start" fill="#fef08a" font-size="11" font-weight="bold">MEN ${men}</text>
+      </svg>
+    </div>
+  `;
+}
+
+// =========================================================================
+// 10. اللوحة التكتيكية التفاعلية
+// =========================================================================
+window.renderTacticalPitch = function() {
+  const formationKey = document.getElementById("tacticsFormation")?.value || "4-3-3";
+  const pitch = document.getElementById("tacticalPitch");
+  if (!pitch) return;
+
+  const slots = FORMATIONS[formationKey] || FORMATIONS["4-3-3"];
+  pitch.innerHTML = slots.map(s => {
+    const assignedId = tacticalLineup[`${formationKey}_${s.slot}`];
+    const p = assignedId ? playersList.find(item => item.id === assignedId) : null;
+    return `
+      <div class="pitch-node" style="left:${s.x}%; top:${s.y}%;" onclick="openTacticsPicker('${formationKey}_${s.slot}', '${s.label}')">
+        <div class="pitch-circle ${p ? "filled" : ""}">${p ? `#${p.shirtNumber}` : s.label}</div>
+        <div class="pitch-label">${p ? getPlayerName(p).split(" ")[0] : s.label}</div>
+      </div>
+    `;
+  }).join("");
+};
+
+window.openTacticsPicker = function(slotKey, slotLabel) {
+  activeTacticalSlot = slotKey;
+  const cat = document.getElementById("tacticsCategory")?.value || "ALL";
+  const filtered = playersList.filter(p => cat === "ALL" || p.category === cat);
+  document.getElementById("tacticsModalTitle").textContent = currentLang === "ar" ? `اختر لاعباً لمركز (${slotLabel})` : `Choisir un joueur (${slotLabel})`;
+  document.getElementById("tacticsPlayerPicker").innerHTML = filtered.map(p => `
+    <div class="att-item" onclick="assignPlayerToSlot('${p.id}')">
+      <div><strong>${getPlayerName(p)}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${p.category} • ${getPosShort(p.positionCode)} • #${p.shirtNumber}</div></div>
+      <span class="rate-pill">${getAverageRating(p.matchRatings)}</span>
+    </div>
+  `).join("");
+  document.getElementById("tacticsModal").classList.add("open");
+};
+
+window.assignPlayerToSlot = function(playerId) {
+  if (!activeTacticalSlot) return;
+  tacticalLineup[activeTacticalSlot] = playerId;
+  localStorage.setItem("adrar_lineup", JSON.stringify(tacticalLineup));
+  closeTacticsModal();
+  renderTacticalPitch();
+};
+
+window.clearTacticalLineup = function() {
+  tacticalLineup = {};
+  localStorage.removeItem("adrar_lineup");
+  renderTacticalPitch();
+};
+
+window.closeTacticsModal = () => document.getElementById("tacticsModal").classList.remove("open");
+
+// =========================================================================
+// 11. حساب السن وضغط الصور وحفظ اللاعبين
 // =========================================================================
 function calculateAge(birthDateStr) {
   if (!birthDateStr) return "";
@@ -408,9 +824,7 @@ function calculateAge(birthDateStr) {
   if (isNaN(birth.getTime())) return "";
   let age = today.getFullYear() - birth.getFullYear();
   const m = today.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
-    age--;
-  }
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
   return age >= 0 ? age : "";
 }
 
@@ -424,31 +838,22 @@ function detectCategoryFromAge(age) {
 }
 
 window.autoDetectCategory = function() {
-  const birthDate = document.getElementById("newBirthDate").value;
-  const age = calculateAge(birthDate);
-  if (age === "") return;
-  document.getElementById("newPlayerCat").value = detectCategoryFromAge(age);
+  const age = calculateAge(document.getElementById("newBirthDate").value);
+  if (age !== "") document.getElementById("newPlayerCat").value = detectCategoryFromAge(age);
 };
 
 window.previewPlayerPhoto = function(event) {
   const file = event.target.files[0];
   if (!file) return;
-
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();
     img.onload = function() {
       const canvas = document.createElement("canvas");
-      const size = 240;
-      canvas.width = size;
-      canvas.height = size;
+      canvas.width = 240; canvas.height = 240;
       const ctx = canvas.getContext("2d");
-
       const minSide = Math.min(img.width, img.height);
-      const sx = (img.width - minSide) / 2;
-      const sy = (img.height - minSide) / 2;
-      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-
+      ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, 240, 240);
       compressedPhotoBase64 = canvas.toDataURL("image/jpeg", 0.78);
       document.getElementById("photoPreviewImg").src = compressedPhotoBase64;
       document.getElementById("photoPreviewWrap").style.display = "block";
@@ -463,22 +868,24 @@ async function persistPlayer(playerObj) {
 }
 
 // =========================================================================
-// 5. تدبير الواجبات الشهرية والتأمين (Finance)
+// 12. تدبير المالية (الواجبات + تخفيض الإخوة + التأمين + الألبسة + PDF)
 // =========================================================================
 function getPlayerPaidStats(p) {
   const monthlyFee = Number(p.monthlyFee ?? 100);
+  const siblingDiscount = Number(p.siblingDiscount ?? 0);
+  const effectiveMonthly = Math.max(0, monthlyFee - siblingDiscount);
   const regFee = Number(p.registrationFee ?? 150);
+  const kitFee = Number(p.kitFee ?? 200);
   const payments = p.payments || getDefaultPayments();
   const monthsObj = payments.months || {};
 
   let paidMonthsCount = 0;
-  MONTHS_KEYS.forEach(m => {
-    if (monthsObj[m]) paidMonthsCount++;
-  });
+  MONTHS_KEYS.forEach(m => { if (monthsObj[m]) paidMonthsCount++; });
 
   const regPaidAmount = payments.registrationPaid ? regFee : 0;
-  const totalPaid = (paidMonthsCount * monthlyFee) + regPaidAmount;
-  return { monthlyFee, regFee, payments, paidMonthsCount, totalPaid };
+  const kitPaidAmount = payments.kitPaid ? kitFee : 0;
+  const totalPaid = (paidMonthsCount * effectiveMonthly) + regPaidAmount + kitPaidAmount;
+  return { monthlyFee, siblingDiscount, effectiveMonthly, regFee, kitFee, payments, paidMonthsCount, totalPaid };
 }
 
 window.toggleMonthPayment = async function(playerId, monthKey) {
@@ -487,7 +894,6 @@ window.toggleMonthPayment = async function(playerId, monthKey) {
   if (!p) return;
   if (!p.payments) p.payments = getDefaultPayments();
   if (!p.payments.months) p.payments.months = getDefaultPayments().months;
-
   p.payments.months[monthKey] = !p.payments.months[monthKey];
   await persistPlayer(p);
 };
@@ -497,8 +903,16 @@ window.toggleRegistrationPayment = async function(playerId) {
   const p = playersList.find(item => item.id === playerId);
   if (!p) return;
   if (!p.payments) p.payments = getDefaultPayments();
-
   p.payments.registrationPaid = !p.payments.registrationPaid;
+  await persistPlayer(p);
+};
+
+window.toggleKitPayment = async function(playerId) {
+  if (!isAdmin) return;
+  const p = playersList.find(item => item.id === playerId);
+  if (!p) return;
+  if (!p.payments) p.payments = getDefaultPayments();
+  p.payments.kitPaid = !p.payments.kitPaid;
   await persistPlayer(p);
 };
 
@@ -510,14 +924,19 @@ window.updatePlayerMonthlyFee = async function(playerId, newVal) {
   await persistPlayer(p);
 };
 
+window.updatePlayerDiscount = async function(playerId, newVal) {
+  if (!isAdmin) return;
+  const p = playersList.find(item => item.id === playerId);
+  if (!p) return;
+  p.siblingDiscount = Math.max(0, Number(newVal) || 0);
+  await persistPlayer(p);
+};
+
 function renderFinanceTable() {
   if (!isAdmin) return;
   const q = (document.getElementById("financeSearchInput")?.value || "").trim().toLowerCase();
 
-  let grandTotalRevenue = 0;
-  let totalPaidMonthsAll = 0;
-  let totalRegPaidAll = 0;
-
+  let grandTotalRevenue = 0, totalPaidMonthsAll = 0, totalRegPaidAll = 0;
   playersList.forEach(p => {
     const st = getPlayerPaidStats(p);
     grandTotalRevenue += st.totalPaid;
@@ -532,192 +951,123 @@ function renderFinanceTable() {
   `;
 
   const filtered = playersList.filter(p =>
-    !q ||
-    (p.nameAr && p.nameAr.toLowerCase().includes(q)) ||
-    (p.nameFr && p.nameFr.toLowerCase().includes(q)) ||
-    (p.matricule && p.matricule.toLowerCase().includes(q))
+    !q || (p.nameAr && p.nameAr.toLowerCase().includes(q)) || (p.nameFr && p.nameFr.toLowerCase().includes(q)) || (p.matricule && p.matricule.toLowerCase().includes(q))
   );
 
   document.getElementById("financeTableBody").innerHTML = filtered.map(p => {
     const st = getPlayerPaidStats(p);
-    const regPaid = st.payments.registrationPaid;
-
     const monthsCells = MONTHS_KEYS.map(m => {
       const isPaid = !!st.payments.months[m];
-      return `
-        <td>
-          <button class="pay-chip ${isPaid ? "paid" : "unpaid"}" onclick="toggleMonthPayment('${p.id}', '${m}')">
-            ${isPaid ? "✅" : "❌"}
-          </button>
-        </td>
-      `;
+      return `<td><button class="pay-chip ${isPaid ? "paid" : "unpaid"}" onclick="toggleMonthPayment('${p.id}', '${m}')">${isPaid ? "✅" : "❌"}</button></td>`;
     }).join("");
 
     return `
       <tr>
         <td>${p.matricule || "-"}</td>
         <td><strong>${getPlayerName(p)}</strong></td>
-        <td>
-          <input type="number" class="fee-mini-input" value="${st.monthlyFee}" onchange="updatePlayerMonthlyFee('${p.id}', this.value)" />
-        </td>
-        <td>
-          <button class="pay-chip ${regPaid ? "paid" : "unpaid"}" onclick="toggleRegistrationPayment('${p.id}')">
-            ${regPaid ? `✅ ${t("paidText")}` : `❌ ${t("unpaidText")}`}
-          </button>
-        </td>
+        <td><input type="number" class="fee-mini-input" value="${st.monthlyFee}" onchange="updatePlayerMonthlyFee('${p.id}', this.value)" /></td>
+        <td><input type="number" class="fee-mini-input" value="${st.siblingDiscount}" onchange="updatePlayerDiscount('${p.id}', this.value)" /></td>
+        <td><button class="pay-chip ${st.payments.registrationPaid ? "paid" : "unpaid"}" onclick="toggleRegistrationPayment('${p.id}')">${st.payments.registrationPaid ? "✅" : "❌"}</button></td>
+        <td><button class="pay-chip ${st.payments.kitPaid ? "paid" : "unpaid"}" onclick="toggleKitPayment('${p.id}')">${st.payments.kitPaid ? "✅" : "❌"}</button></td>
         ${monthsCells}
         <td><span class="rate-pill">${st.totalPaid} DH</span></td>
+        <td style="display:flex; gap:5px; justify-content:center;">
+          <button class="pdf-btn" onclick="printPaymentReceipt('${p.id}')" title="وصل PDF">🧾 PDF</button>
+          ${p.phone ? `<a class="wa-btn" href="${getFinanceWhatsAppUrl(p)}" target="_blank" rel="noopener">💬</a>` : ""}
+        </td>
       </tr>
     `;
   }).join("");
 }
 
 // =========================================================================
-// 6. استيراد وتصدير ملفات EXCEL (.xlsx) مباشرة
+// 13. استيراد وتصدير Excel (.xlsx)
 // =========================================================================
 function formatExcelDate(val) {
   if (!val) return "";
   if (typeof val === "number") {
-    const utcDays = Math.floor(val - 25569);
-    const dateObj = new Date(utcDays * 86400 * 1000);
-    if (!isNaN(dateObj.getTime())) {
-      return dateObj.toISOString().split("T")[0];
-    }
+    const d = new Date(Math.floor(val - 25569) * 86400 * 1000);
+    if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
   }
-  const str = String(val).trim();
-  if (str.includes("T")) return str.split("T")[0];
-  if (str.includes(" ")) return str.split(" ")[0];
-  return str;
+  return String(val).split("T")[0].split(" ")[0].trim();
 }
 
 function formatMoroccanPhone(val) {
   if (!val) return "";
   let str = String(val).replace(/\.0$/, "").replace(/\s+/g, "").trim();
-  if (str.length === 9 && (str.startsWith("6") || str.startsWith("7") || str.startsWith("5"))) {
-    str = "0" + str;
-  }
+  if (str.length === 9 && (str.startsWith("6") || str.startsWith("7") || str.startsWith("5"))) str = "0" + str;
   return str;
 }
 
 window.importFromExcel = function(event) {
-  if (!isAdmin) return;
+  if (!isAdmin || typeof XLSX === "undefined") return;
   const file = event.target.files[0];
   if (!file) return;
-
-  if (typeof XLSX === "undefined") {
-    alert("مكتبة Excel قيد التحميل، يرجى المحاولة بعد ثوانٍ.");
-    return;
-  }
-
   const statusEl = document.getElementById("importProgressText");
-  statusEl.textContent = currentLang === "ar" ? "جاري قراءة الملف ورفع البيانات..." : "Lecture et importation en cours...";
+  statusEl.textContent = currentLang === "ar" ? "جاري قراءة الملف ورفع البيانات..." : "Importation en cours...";
 
   const reader = new FileReader();
   reader.onload = async function(e) {
     try {
-      const data = new Uint8Array(e.target.result);
-      const workbook = XLSX.read(data, { type: "array" });
-      const sheetName = workbook.SheetNames[0];
-      const sheet = workbook.Sheets[sheetName];
-      const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
-      let headerRowIndex = 0;
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+      const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+      let headerIdx = 0;
       for (let i = 0; i < Math.min(rawRows.length, 10); i++) {
-        const rowStr = rawRows[i].join(" ").toLowerCase();
-        if (rowStr.includes("nom") || rowStr.includes("matricule") || rowStr.includes("tuteur")) {
-          headerRowIndex = i;
-          break;
-        }
+        const s = rawRows[i].join(" ").toLowerCase();
+        if (s.includes("nom") || s.includes("matricule") || s.includes("tuteur")) { headerIdx = i; break; }
       }
+      const headers = rawRows[headerIdx].map(h => String(h).trim().toLowerCase());
+      const findCol = (kws) => headers.findIndex(h => kws.some(k => h.includes(k)));
+      const idxMat = findCol(["matricule"]), idxName = findCol(["nom et prénom", "nom", "joueur"]),
+            idxCat = findCol(["catégorie", "categorie"]), idxDob = findCol(["date de naissance", "naissance"]),
+            idxAge = findCol(["âge", "age"]), idxGuard = findCol(["parent", "tuteur"]),
+            idxPhone = findCol(["téléphone", "telephone", "tel"]), idxAddr = findCol(["adresse"]),
+            idxAct = findCol(["acte"]), idxLic = findCol(["licensse", "licence"]), idxCin = findCol(["cin"]);
 
-      const headers = rawRows[headerRowIndex].map(h => String(h).trim().toLowerCase());
-      const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
-
-      const idxMat = findCol(["matricule"]);
-      const idxName = findCol(["nom et prénom", "nom", "joueur"]);
-      const idxCat = findCol(["catégorie", "categorie"]);
-      const idxDob = findCol(["date de naissance", "naissance"]);
-      const idxAge = findCol(["âge", "age"]);
-      const idxGuard = findCol(["parent", "tuteur"]);
-      const idxPhone = findCol(["téléphone", "telephone", "tel"]);
-      const idxAddr = findCol(["adresse"]);
-      const idxAct = findCol(["acte"]);
-      const idxLic = findCol(["licensse", "licence"]);
-      const idxCin = findCol(["cin"]);
-
-      let importedCount = 0;
-
-      for (let r = headerRowIndex + 1; r < rawRows.length; r++) {
+      let count = 0;
+      for (let r = headerIdx + 1; r < rawRows.length; r++) {
         const row = rawRows[r];
         const fullName = idxName >= 0 ? String(row[idxName]).trim() : "";
         if (!fullName) continue;
-
         const matRaw = idxMat >= 0 ? String(row[idxMat]).replace(/\.0$/, "").trim() : String(r);
         const dob = idxDob >= 0 ? formatExcelDate(row[idxDob]) : "";
-        const excelAge = idxAge >= 0 ? parseInt(row[idxAge]) : NaN;
-        const computedAge = dob ? calculateAge(dob) : excelAge;
-        const rawCat = idxCat >= 0 ? String(row[idxCat]).trim() : "";
-        const category = rawCat || detectCategoryFromAge(computedAge);
+        const category = (idxCat >= 0 && String(row[idxCat]).trim()) || detectCategoryFromAge(dob ? calculateAge(dob) : (idxAge >= 0 ? parseInt(row[idxAge]) : NaN));
+        const shirtNum = parseInt(matRaw) || (count + 1);
 
-        const guardianName = idxGuard >= 0 ? String(row[idxGuard]).trim() : "";
-        const phone = idxPhone >= 0 ? formatMoroccanPhone(row[idxPhone]) : "";
-        const address = idxAddr >= 0 ? String(row[idxAddr]).trim() : "";
-        const birthAct = idxAct >= 0 ? String(row[idxAct]).replace(/\.0$/, "").trim() : "";
-        const licence = idxLic >= 0 ? String(row[idxLic]).replace(/\.0$/, "").trim() : "";
-        const guardianCin = idxCin >= 0 ? String(row[idxCin]).trim().toUpperCase() : "";
-
-        const docId = "ADR-M" + (matRaw || r) + "-" + importedCount;
-        const shirtNum = parseInt(matRaw) || (importedCount + 1);
-
-        const playerObj = {
-          id: docId,
+        await persistPlayer({
+          id: "ADR-M" + (matRaw || r) + "-" + count,
           matricule: matRaw,
           nameAr: fullName,
           nameFr: fullName,
           birthDate: dob,
-          category: category,
+          category,
           positionCode: "FWD",
-          shirtNumber: shirtNum > 99 ? (importedCount + 1) : shirtNum,
-          guardianName: guardianName,
-          guardianCin: guardianCin,
-          phone: phone,
-          address: address,
-          birthAct: birthAct,
-          licence: licence,
+          shirtNumber: shirtNum > 99 ? (count + 1) : shirtNum,
+          guardianName: idxGuard >= 0 ? String(row[idxGuard]).trim() : "",
+          guardianCin: idxCin >= 0 ? String(row[idxCin]).trim().toUpperCase() : "",
+          phone: idxPhone >= 0 ? formatMoroccanPhone(row[idxPhone]) : "",
+          address: idxAddr >= 0 ? String(row[idxAddr]).trim() : "",
+          birthAct: idxAct >= 0 ? String(row[idxAct]).replace(/\.0$/, "").trim() : "",
+          licence: idxLic >= 0 ? String(row[idxLic]).replace(/\.0$/, "").trim() : "",
+          medicalCert: false,
+          dna: { tech: 70, tac: 68, phy: 72, men: 75 },
           monthlyFee: 100,
+          siblingDiscount: 0,
           registrationFee: 150,
+          kitFee: 200,
           payments: getDefaultPayments(),
           photo: "",
           sessionsTotal: 1,
           sessionsAttended: 1,
-          career: {
-            starts: 0,
-            subs: 0,
-            goals: 0,
-            assists: 0,
-            penaltiesScored: 0,
-            penaltiesMissed: 0,
-            cleanSheets: 0,
-            penaltiesSaved: 0,
-            yellowCards: 0,
-            redCards: 0
-          },
+          career: { starts: 0, subs: 0, goals: 0, assists: 0, penaltiesScored: 0, penaltiesMissed: 0, cleanSheets: 0, penaltiesSaved: 0, yellowCards: 0, redCards: 0 },
           matchRatings: []
-        };
-
-        await persistPlayer(playerObj);
-        importedCount++;
+        });
+        count++;
       }
-
-      statusEl.textContent = currentLang === "ar"
-        ? `✅ تم استيراد ${importedCount} لاعب بنجاح وحفظهم في السحابة!`
-        : `✅ ${importedCount} joueurs importés et enregistrés avec succès !`;
+      statusEl.textContent = currentLang === "ar" ? `✅ تم استيراد ${count} لاعب بنجاح!` : `✅ ${count} joueurs importés !`;
       event.target.value = "";
     } catch (err) {
-      console.error(err);
-      statusEl.textContent = currentLang === "ar"
-        ? "⚠️ تعذر قراءة ملف Excel، تأكد من صلاحيات Firestore."
-        : "⚠️ Erreur lors de l'importation du fichier Excel.";
+      statusEl.textContent = "⚠️ تعذر قراءة ملف Excel.";
     }
   };
   reader.readAsArrayBuffer(file);
@@ -725,183 +1075,103 @@ window.importFromExcel = function(event) {
 
 window.exportToExcelAdmin = function() {
   if (!isAdmin || typeof XLSX === "undefined") return;
-
-  const rows = playersList.map((p, index) => ({
-    "N°": index + 1,
-    "Matricule": p.matricule || "",
-    "Nom et prénom": p.nameFr || p.nameAr || "",
-    "Catégorie": p.category || "",
-    "Date de naissance": p.birthDate || "",
-    "Âge": calculateAge(p.birthDate),
-    "Parent / Tuteur": p.guardianName || "",
-    "Téléphone": p.phone || "",
-    "Adresse": p.address || "",
-    "Nom de l'Association": "Académie Adrar de Football",
-    "N° Acte de Naissance": p.birthAct || "",
-    "N° Licence": p.licence || "",
-    "N° CIN Tuteur": p.guardianCin || ""
+  const rows = playersList.map((p, i) => ({
+    "N°": i + 1, "Matricule": p.matricule || "", "Nom et prénom": p.nameFr || p.nameAr || "",
+    "Catégorie": p.category || "", "Date de naissance": p.birthDate || "", "Âge": calculateAge(p.birthDate),
+    "Parent / Tuteur": p.guardianName || "", "Téléphone": p.phone || "", "Adresse": p.address || "",
+    "N° Acte": p.birthAct || "", "N° Licence": p.licence || "", "N° CIN Tuteur": p.guardianCin || "",
+    "Certificat Médical": p.medicalCert ? "Fourni" : "Manquant"
   }));
-
-  const worksheet = XLSX.utils.json_to_sheet(rows);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "LISTE DES JOUEURS");
-  const dateStr = new Date().toISOString().split("T")[0];
-  XLSX.writeFile(workbook, `Academie_Adrar_Assurance_${dateStr}.xlsx`);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "ADMIN");
+  XLSX.writeFile(wb, `Academie_Adrar_Assurance_${new Date().toISOString().split("T")[0]}.xlsx`);
 };
 
 window.exportToExcelFinance = function() {
   if (!isAdmin || typeof XLSX === "undefined") return;
-
-  const rows = playersList.map((p, index) => {
-    const st = getPlayerPaidStats(p);
-    const m = st.payments.months;
+  const rows = playersList.map((p, i) => {
+    const st = getPlayerPaidStats(p), m = st.payments.months;
     return {
-      "N°": index + 1,
-      "Matricule": p.matricule || "",
-      "Joueur": p.nameFr || p.nameAr || "",
-      "Parent / Tuteur": p.guardianName || "",
-      "Téléphone": p.phone || "",
-      "Cotisation Mensuelle (DH)": st.monthlyFee,
-      "Assurance & Inscription": st.payments.registrationPaid ? `Payé (${st.regFee} DH)` : "Impayé",
-      "Septembre": m.sep ? "Payé" : "Impayé",
-      "Octobre": m.oct ? "Payé" : "Impayé",
-      "Novembre": m.nov ? "Payé" : "Impayé",
-      "Décembre": m.dec ? "Payé" : "Impayé",
-      "Janvier": m.jan ? "Payé" : "Impayé",
-      "Février": m.feb ? "Payé" : "Impayé",
-      "Mars": m.mar ? "Payé" : "Impayé",
-      "Avril": m.apr ? "Payé" : "Impayé",
-      "Mai": m.may ? "Payé" : "Impayé",
-      "Juin": m.jun ? "Payé" : "Impayé",
-      "Mois Payés": st.paidMonthsCount,
+      "N°": i + 1, "Matricule": p.matricule || "", "Joueur": p.nameFr || p.nameAr || "",
+      "Mensualité (DH)": st.monthlyFee, "Remise Fratrie (DH)": st.siblingDiscount,
+      "Net Mensuel (DH)": st.effectiveMonthly,
+      "Assurance": st.payments.registrationPaid ? `Payé (${st.regFee})` : "Impayé",
+      "Pack Tenues": st.payments.kitPaid ? `Payé (${st.kitFee})` : "Impayé",
+      "Sep": m.sep ? "Payé" : "Impayé", "Oct": m.oct ? "Payé" : "Impayé", "Nov": m.nov ? "Payé" : "Impayé",
+      "Déc": m.dec ? "Payé" : "Impayé", "Jan": m.jan ? "Payé" : "Impayé", "Fév": m.feb ? "Payé" : "Impayé",
+      "Mar": m.mar ? "Payé" : "Impayé", "Avr": m.apr ? "Payé" : "Impayé", "Mai": m.may ? "Payé" : "Impayé", "Juin": m.jun ? "Payé" : "Impayé",
       "Total Encaissé (DH)": st.totalPaid
     };
   });
-
-  const worksheet = XLSX.utils.json_to_sheet(rows);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "COTISATIONS_MENSUELLES");
-  const dateStr = new Date().toISOString().split("T")[0];
-  XLSX.writeFile(workbook, `Academie_Adrar_Cotisations_${dateStr}.xlsx`);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "FINANCES");
+  XLSX.writeFile(wb, `Academie_Adrar_Cotisations_${new Date().toISOString().split("T")[0]}.xlsx`);
 };
 
 window.exportToExcelStats = function() {
   if (!isAdmin || typeof XLSX === "undefined") return;
-
-  const rows = playersList.map((p, index) => {
+  const rows = playersList.map((p, i) => {
     const c = p.career || {};
     return {
-      "N°": index + 1,
-      "Matricule": p.matricule || "",
-      "Joueur (FR)": p.nameFr || "",
-      "اللاعب (AR)": p.nameAr || "",
-      "Catégorie": p.category || "",
-      "Poste": getPosFull(p.positionCode),
-      "Titulaire": c.starts || 0,
-      "Remplaçant": c.subs || 0,
-      "Buts": c.goals || 0,
-      "Passes Décisives": c.assists || 0,
-      "Penaltys Marqués": c.penaltiesScored || 0,
-      "Penaltys Manqués": c.penaltiesMissed || 0,
-      "Clean Sheets": p.positionCode === "GK" ? (c.cleanSheets || 0) : "-",
-      "Penaltys Arrêtés": p.positionCode === "GK" ? (c.penaltiesSaved || 0) : "-",
-      "Assiduité (%)": getAttendancePct(p) + "%",
-      "Note Globale (/10)": getAverageRating(p.matchRatings)
+      "N°": i + 1, "Matricule": p.matricule || "", "Joueur": p.nameFr || p.nameAr || "",
+      "Catégorie": p.category || "", "Poste": getPosFull(p.positionCode),
+      "Titulaire": c.starts || 0, "Remplaçant": c.subs || 0, "Buts": c.goals || 0, "Passes D.": c.assists || 0,
+      "Assiduité": getAttendancePct(p) + "%", "Note (/10)": getAverageRating(p.matchRatings)
     };
   });
-
-  const worksheet = XLSX.utils.json_to_sheet(rows);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "PARCOURS_SPORTIF");
-  const dateStr = new Date().toISOString().split("T")[0];
-  XLSX.writeFile(workbook, `Academie_Adrar_Parcours_${dateStr}.xlsx`);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "PARCOURS");
+  XLSX.writeFile(wb, `Academie_Adrar_Parcours_${new Date().toISOString().split("T")[0]}.xlsx`);
 };
 
 // =========================================================================
-// 7. الحسابات الدقيقة ومعادلة التقييم
+// 14. الحسابات وعرض الواجهات
 // =========================================================================
-function t(key) {
-  return i18n[currentLang][key] || key;
-}
-
-function getPlayerName(p) {
-  return currentLang === "ar" ? p.nameAr : (p.nameFr || p.nameAr);
-}
-
-function getPosShort(code) {
-  if (currentLang === "fr") {
-    return { GK: "GB", DEF: "DEF", MID: "MIL", FWD: "ATT" }[code] || code;
-  }
-  return { GK: "حارس", DEF: "مدافع", MID: "وسط", FWD: "مهاجم" }[code] || code;
-}
-
-function getPosFull(code) {
-  return { GK: t("posGK"), DEF: t("posDEF"), MID: t("posMID"), FWD: t("posFWD") }[code] || code;
-}
-
-function getAttendancePct(p) {
-  if (!p.sessionsTotal) return 100;
-  return Math.round((p.sessionsAttended / p.sessionsTotal) * 100);
-}
-
-function getAverageRating(ratings) {
-  if (!ratings || !ratings.length) return "6.0";
-  const sum = ratings.reduce((a, b) => a + b, 0);
-  return (sum / ratings.length).toFixed(1);
-}
+const t = (key) => i18n[currentLang][key] || key;
+const getPlayerName = (p) => currentLang === "ar" ? p.nameAr : (p.nameFr || p.nameAr);
+const getPosShort = (c) => currentLang === "fr" ? ({ GK: "GB", DEF: "DEF", MID: "MIL", FWD: "ATT" }[c] || c) : ({ GK: "حارس", DEF: "مدافع", MID: "وسط", FWD: "مهاجم" }[c] || c);
+const getPosFull = (c) => ({ GK: t("posGK"), DEF: t("posDEF"), MID: t("posMID"), FWD: t("posFWD") }[c] || c);
+const getAttendancePct = (p) => p.sessionsTotal ? Math.round((p.sessionsAttended / p.sessionsTotal) * 100) : 100;
+const getAverageRating = (r) => (r && r.length) ? (r.reduce((a, b) => a + b, 0) / r.length).toFixed(1) : "6.0";
 
 function calculateMatchRating(player, stats) {
-  let rating = 6.0;
-  const goalWeight = player.positionCode === "DEF" ? 1.5 : 1.0;
-
-  rating += stats.goals * goalWeight;
-  rating += stats.assists * 0.75;
-  rating += stats.penScored * 0.5;
-  rating -= stats.penMissed * 1.0;
-
+  let rating = 6.0 + stats.goals * (player.positionCode === "DEF" ? 1.5 : 1.0) + stats.assists * 0.75 + stats.penScored * 0.5 - stats.penMissed;
   if (player.positionCode === "GK") {
     if (stats.cleanSheet) rating += 1.0;
     rating += stats.penSaved * 1.5;
     if (stats.conceded >= 3) rating -= 0.5;
   }
-
   if (stats.result === "win") rating += 0.5;
   if (stats.yellowCard) rating -= 0.5;
   if (stats.redCard) rating -= 2.0;
-
   if (stats.tactical) rating += 0.5;
   if (stats.spirit) rating += 0.5;
   if (stats.focus) rating += 0.5;
-
-  const attPct = getAttendancePct(player);
-  if (attPct >= 90) rating += 0.3;
-  else if (attPct < 70) rating -= 0.4;
-
+  const att = getAttendancePct(player);
+  if (att >= 90) rating += 0.3; else if (att < 70) rating -= 0.4;
   return Number(Math.max(1.0, Math.min(10.0, rating)).toFixed(1));
 }
 
-// =========================================================================
-// 8. عرض الواجهات
-// =========================================================================
 function renderAll() {
   renderKPIs();
   renderPlayers();
+  renderTacticalPitch();
+  renderConvocations();
+  renderSponsors();
   renderTraining();
   renderCareerTable();
   renderPlayerSelect();
   renderFinanceTable();
+  renderMissingDocsAlerts();
 }
 
 function renderKPIs() {
-  const totalPlayers = playersList.length;
-  const totalGoals = playersList.reduce((s, p) => s + (p.career?.goals || 0), 0);
-  const avgAtt = totalPlayers
-    ? Math.round(playersList.reduce((s, p) => s + getAttendancePct(p), 0) / totalPlayers)
-    : 0;
-
+  const total = playersList.length;
+  const goals = playersList.reduce((s, p) => s + (p.career?.goals || 0), 0);
+  const avgAtt = total ? Math.round(playersList.reduce((s, p) => s + getAttendancePct(p), 0) / total) : 0;
   document.getElementById("kpiRow").innerHTML = `
-    <div class="kpi-box"><div class="kpi-num">${totalPlayers}</div><div class="kpi-lbl">${t("kpiPlayers")}</div></div>
-    <div class="kpi-box"><div class="kpi-num">${totalGoals}</div><div class="kpi-lbl">${t("kpiGoals")}</div></div>
+    <div class="kpi-box"><div class="kpi-num">${total}</div><div class="kpi-lbl">${t("kpiPlayers")}</div></div>
+    <div class="kpi-box"><div class="kpi-num">${goals}</div><div class="kpi-lbl">${t("kpiGoals")}</div></div>
     <div class="kpi-box"><div class="kpi-num">${avgAtt}%</div><div class="kpi-lbl">${t("kpiAttendance")}</div></div>
   `;
 }
@@ -909,63 +1179,25 @@ function renderKPIs() {
 window.renderPlayers = function() {
   const cat = document.getElementById("categoryFilter").value;
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
-
-  const filtered = playersList.filter(p => {
-    const matchCat = cat === "ALL" || p.category === cat;
-    const matchText = !q ||
-      (p.nameAr && p.nameAr.toLowerCase().includes(q)) ||
-      (p.nameFr && p.nameFr.toLowerCase().includes(q)) ||
-      (p.matricule && p.matricule.toLowerCase().includes(q)) ||
-      String(p.shirtNumber) === q;
-    return matchCat && matchText;
-  });
+  const filtered = playersList.filter(p => (cat === "ALL" || p.category === cat) && (!q || (p.nameAr && p.nameAr.toLowerCase().includes(q)) || (p.nameFr && p.nameFr.toLowerCase().includes(q)) || (p.matricule && p.matricule.toLowerCase().includes(q)) || String(p.shirtNumber) === q));
 
   document.getElementById("playersCardsGrid").innerHTML = filtered.map(p => {
-    const avg = getAverageRating(p.matchRatings);
-    const totalMatches = (p.career?.starts || 0) + (p.career?.subs || 0);
-    const attPct = getAttendancePct(p);
-    const photoSrc = p.photo || defaultAvatar;
-    const isGK = p.positionCode === "GK";
-
-    const attrsHtml = isGK
-      ? `
-        <div class="fc-attr-row"><span class="fc-attr-val">${totalMatches}</span><span class="fc-attr-lbl">${t("attrMatches")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${p.career?.cleanSheets || 0}</span><span class="fc-attr-lbl">${t("attrCS")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${p.career?.penaltiesSaved || 0}</span><span class="fc-attr-lbl">${t("attrPenSaved")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${attPct}%</span><span class="fc-attr-lbl">${t("attrAtt")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${p.career?.starts || 0}</span><span class="fc-attr-lbl">${t("attrStarts")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${p.career?.assists || 0}</span><span class="fc-attr-lbl">${t("attrAssists")}</span></div>
-      `
-      : `
-        <div class="fc-attr-row"><span class="fc-attr-val">${totalMatches}</span><span class="fc-attr-lbl">${t("attrMatches")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${p.career?.goals || 0}</span><span class="fc-attr-lbl">${t("attrGoals")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${p.career?.assists || 0}</span><span class="fc-attr-lbl">${t("attrAssists")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${attPct}%</span><span class="fc-attr-lbl">${t("attrAtt")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${p.career?.starts || 0}</span><span class="fc-attr-lbl">${t("attrStarts")}</span></div>
-        <div class="fc-attr-row"><span class="fc-attr-val">${p.career?.penaltiesScored || 0}/${(p.career?.penaltiesScored || 0) + (p.career?.penaltiesMissed || 0)}</span><span class="fc-attr-lbl">${t("attrPens")}</span></div>
-      `;
+    const avg = getAverageRating(p.matchRatings), totalMatches = (p.career?.starts || 0) + (p.career?.subs || 0), attPct = getAttendancePct(p);
+    const attrs = p.positionCode === "GK"
+      ? `<div class="fc-attr-row"><span class="fc-attr-val">${totalMatches}</span><span class="fc-attr-lbl">${t("attrMatches")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.cleanSheets || 0}</span><span class="fc-attr-lbl">${t("attrCS")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.penaltiesSaved || 0}</span><span class="fc-attr-lbl">${t("attrPenSaved")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${attPct}%</span><span class="fc-attr-lbl">${t("attrAtt")}</span></div>`
+      : `<div class="fc-attr-row"><span class="fc-attr-val">${totalMatches}</span><span class="fc-attr-lbl">${t("attrMatches")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.goals || 0}</span><span class="fc-attr-lbl">${t("attrGoals")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.assists || 0}</span><span class="fc-attr-lbl">${t("attrAssists")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${attPct}%</span><span class="fc-attr-lbl">${t("attrAtt")}</span></div>`;
 
     return `
       <article class="fc-player-card">
         <div class="fc-card-upper">
-          <div class="fc-ovr-col">
-            <span class="fc-ovr-num">${avg}</span>
-            <span class="fc-pos-tag">${getPosShort(p.positionCode)}</span>
-            <span class="fc-cat-tag">${p.category}</span>
-          </div>
-          <div class="fc-avatar-wrap">
-            <img class="fc-avatar" src="${photoSrc}" alt="${getPlayerName(p)}" />
-            <span class="fc-shirt-badge">#${p.shirtNumber}</span>
-          </div>
+          <div class="fc-ovr-col"><span class="fc-ovr-num">${avg}</span><span class="fc-pos-tag">${getPosShort(p.positionCode)}</span><span class="fc-cat-tag">${p.category}</span></div>
+          <div class="fc-avatar-wrap"><img class="fc-avatar" src="${p.photo || defaultAvatar}" alt="${getPlayerName(p)}" /><span class="fc-shirt-badge">#${p.shirtNumber}</span></div>
         </div>
-        <div class="fc-player-title">
-          <h3>${getPlayerName(p)}</h3>
-          ${p.matricule ? `<div class="fc-matricule-sub">ID: ${p.matricule}</div>` : ""}
-        </div>
-        <div class="fc-attributes">${attrsHtml}</div>
+        <div class="fc-player-title"><h3>${getPlayerName(p)}</h3>${p.matricule ? `<div class="fc-matricule-sub">ID: ${p.matricule}</div>` : ""}</div>
+        <div class="fc-attributes">${attrs}</div>
         <div class="fc-card-actions">
           <button class="fc-card-btn" onclick="openPlayerModal('${p.id}')">${t("detailsBtn")}</button>
-          ${isAdmin ? `<button class="fc-edit-mini-btn" onclick="editPlayerProfile('${p.id}')" title="تعديل">✏️</button>` : ""}
+          ${isAdmin ? `<button class="fc-edit-mini-btn" onclick="editPlayerProfile('${p.id}')">✏️</button>` : ""}
         </div>
       </article>
     `;
@@ -973,97 +1205,48 @@ window.renderPlayers = function() {
 };
 
 function renderTraining() {
-  const dateInput = document.getElementById("trainingDate");
-  if (dateInput && !dateInput.value) {
-    dateInput.value = new Date().toISOString().split("T")[0];
-  }
-
+  const d = document.getElementById("trainingDate");
+  if (d && !d.value) d.value = new Date().toISOString().split("T")[0];
   document.getElementById("attendanceEditList").innerHTML = playersList.map(p => `
-    <div class="att-item">
-      <div>
-        <strong>${getPlayerName(p)}</strong>
-        <div style="font-size:0.75rem; color:var(--text-muted);">${p.category} • #${p.shirtNumber}</div>
-      </div>
-      <select id="att-${p.id}">
-        <option value="present">${t("presentOpt")}</option>
-        <option value="absent">${t("absentOpt")}</option>
-      </select>
-    </div>
+    <div class="att-item"><div><strong>${getPlayerName(p)}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${p.category} • #${p.shirtNumber}</div></div><select id="att-${p.id}"><option value="present">${t("presentOpt")}</option><option value="absent">${t("absentOpt")}</option></select></div>
   `).join("");
-
   document.getElementById("trainingSummaryTable").innerHTML = playersList.map(p => `
-    <tr>
-      <td>${p.matricule || "-"}</td>
-      <td><strong>${getPlayerName(p)}</strong></td>
-      <td>${p.category}</td>
-      <td>${p.sessionsAttended}</td>
-      <td>${p.sessionsTotal}</td>
-      <td><span class="rate-pill">${getAttendancePct(p)}%</span></td>
-    </tr>
+    <tr><td>${p.matricule || "-"}</td><td><strong>${getPlayerName(p)}</strong></td><td>${p.category}</td><td>${p.sessionsAttended}</td><td>${p.sessionsTotal}</td><td><span class="rate-pill">${getAttendancePct(p)}%</span></td></tr>
   `).join("");
 }
 
 window.saveTrainingSession = async function() {
   if (!isAdmin) return;
-  try {
-    for (const p of playersList) {
-      const status = document.getElementById(`att-${p.id}`).value;
-      p.sessionsTotal = (p.sessionsTotal || 0) + 1;
-      if (status === "present") {
-        p.sessionsAttended = (p.sessionsAttended || 0) + 1;
-      }
-      await persistPlayer(p);
-    }
-    alert(currentLang === "ar" ? "تم حفظ الحضور ونشر التحديث للجميع." : "Présences enregistrées et publiées.");
-  } catch (err) {
-    alert(currentLang === "ar" ? "حدث خطأ أثناء الحفظ، تأكد من إعدادات Firestore." : "Erreur lors de l'enregistrement.");
+  for (const p of playersList) {
+    p.sessionsTotal = (p.sessionsTotal || 0) + 1;
+    if (document.getElementById(`att-${p.id}`).value === "present") p.sessionsAttended = (p.sessionsAttended || 0) + 1;
+    await persistPlayer(p);
   }
+  alert(currentLang === "ar" ? "تم حفظ الحضور ونشر التحديث للجميع." : "Présences enregistrées.");
 };
 
 function renderCareerTable() {
   document.getElementById("careerTableBody").innerHTML = playersList.map(p => {
     const c = p.career || {};
-    return `
-      <tr>
-        <td>${p.matricule || "-"}</td>
-        <td><strong>${getPlayerName(p)}</strong></td>
-        <td>${p.category}</td>
-        <td>${getPosFull(p.positionCode)}</td>
-        <td>${c.starts || 0}</td>
-        <td>${c.subs || 0}</td>
-        <td><strong>${c.goals || 0}</strong></td>
-        <td>${c.assists || 0}</td>
-        <td>${c.penaltiesScored || 0} / ${c.penaltiesMissed || 0}</td>
-        <td>${p.positionCode === "GK" ? (c.cleanSheets || 0) : "-"}</td>
-        <td><span class="rate-pill">${getAverageRating(p.matchRatings)}</span></td>
-      </tr>
-    `;
+    return `<tr><td>${p.matricule || "-"}</td><td><strong>${getPlayerName(p)}</strong></td><td>${p.category}</td><td>${getPosFull(p.positionCode)}</td><td>${c.starts || 0}</td><td>${c.subs || 0}</td><td><strong>${c.goals || 0}</strong></td><td>${c.assists || 0}</td><td>${c.penaltiesScored || 0}/${c.penaltiesMissed || 0}</td><td>${p.positionCode === "GK" ? (c.cleanSheets || 0) : "-"}</td><td><span class="rate-pill">${getAverageRating(p.matchRatings)}</span></td></tr>`;
   }).join("");
 }
 
 function renderPlayerSelect() {
-  const sel = document.getElementById("playerSelect");
-  sel.innerHTML = playersList.map(p =>
-    `<option value="${p.id}">${getPlayerName(p)} (${p.category} - #${p.shirtNumber})</option>`
-  ).join("");
+  document.getElementById("playerSelect").innerHTML = playersList.map(p => `<option value="${p.id}">${getPlayerName(p)} (${p.category} - #${p.shirtNumber})</option>`).join("");
   toggleGoalkeeperFields();
 }
 
 window.toggleGoalkeeperFields = function() {
-  const id = document.getElementById("playerSelect").value;
-  const p = playersList.find(item => item.id === id);
+  const p = playersList.find(item => item.id === document.getElementById("playerSelect").value);
   document.getElementById("gkSection").style.display = (p && p.positionCode === "GK") ? "block" : "none";
 };
 
 window.handleMatchSubmit = async function(e) {
   e.preventDefault();
   if (!isAdmin) return;
-
-  const id = document.getElementById("playerSelect").value;
-  const p = playersList.find(item => item.id === id);
+  const p = playersList.find(item => item.id === document.getElementById("playerSelect").value);
   if (!p) return;
-
-  const role = document.getElementById("roleSelect").value;
   const stats = {
     result: document.getElementById("resultSelect").value,
     goals: parseInt(document.getElementById("goalsInput").value) || 0,
@@ -1079,46 +1262,28 @@ window.handleMatchSubmit = async function(e) {
     spirit: document.getElementById("spiritCheck").checked,
     focus: document.getElementById("focusCheck").checked
   };
-
-  if (role === "starter") p.career.starts += 1;
-  else p.career.subs += 1;
-
-  p.career.goals += stats.goals;
-  p.career.assists += stats.assists;
-  p.career.penaltiesScored += stats.penScored;
-  p.career.penaltiesMissed += stats.penMissed;
-  p.career.yellowCards += stats.yellowCard ? 1 : 0;
-  p.career.redCards += stats.redCard ? 1 : 0;
-
-  if (p.positionCode === "GK") {
-    if (stats.cleanSheet) p.career.cleanSheets += 1;
-    p.career.penaltiesSaved += stats.penSaved;
-  }
-
+  if (document.getElementById("roleSelect").value === "starter") p.career.starts += 1; else p.career.subs += 1;
+  p.career.goals += stats.goals; p.career.assists += stats.assists;
+  p.career.penaltiesScored += stats.penScored; p.career.penaltiesMissed += stats.penMissed;
+  p.career.yellowCards += stats.yellowCard ? 1 : 0; p.career.redCards += stats.redCard ? 1 : 0;
+  if (p.positionCode === "GK") { if (stats.cleanSheet) p.career.cleanSheets += 1; p.career.penaltiesSaved += stats.penSaved; }
   const rating = calculateMatchRating(p, stats);
   p.matchRatings.push(rating);
-
-  try {
-    await persistPlayer(p);
-    alert((currentLang === "ar" ? "تم نشر تحديث المباراة. التقييم: " : "Match publié. Note : ") + rating + " / 10");
-    document.getElementById("matchForm").reset();
-    switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
-  } catch (err) {
-    alert(currentLang === "ar" ? "تعذر الحفظ في السحابة، تأكد من قواعد Firestore." : "Erreur cloud.");
-  }
+  await persistPlayer(p);
+  alert((currentLang === "ar" ? "تم نشر تحديث المباراة. التقييم: " : "Match publié. Note : ") + rating + " / 10");
+  document.getElementById("matchForm").reset();
+  switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
 };
 
 // =========================================================================
-// 9. إضافة وتعديل وحذف الملف الإداري والرياضي والمالي للاعب
+// 15. إضافة وتعديل وحذف اللاعب
 // =========================================================================
 window.handleSavePlayerProfile = async function(e) {
   e.preventDefault();
   if (!isAdmin) return;
-
   const editId = document.getElementById("editPlayerId").value;
   const existing = editId ? playersList.find(item => item.id === editId) : null;
-
-  const playerObj = {
+  await persistPlayer({
     id: existing ? existing.id : "ADR-" + Date.now().toString().slice(-6),
     matricule: document.getElementById("newMatricule").value.trim(),
     nameAr: document.getElementById("newPlayerNameAr").value.trim(),
@@ -1133,42 +1298,33 @@ window.handleSavePlayerProfile = async function(e) {
     address: document.getElementById("newAddress").value.trim(),
     birthAct: document.getElementById("newBirthAct").value.trim(),
     licence: document.getElementById("newLicence").value.trim(),
+    medicalCert: document.getElementById("newMedicalCert").value === "1",
+    dna: {
+      tech: Number(document.getElementById("newDnaTech").value) || 70,
+      tac: Number(document.getElementById("newDnaTac").value) || 68,
+      phy: Number(document.getElementById("newDnaPhy").value) || 72,
+      men: Number(document.getElementById("newDnaMen").value) || 75
+    },
     monthlyFee: Number(document.getElementById("newMonthlyFee").value) || 100,
+    siblingDiscount: Number(document.getElementById("newSiblingDiscount").value) || 0,
     registrationFee: Number(document.getElementById("newRegFee").value) || 150,
-    payments: existing && existing.payments ? existing.payments : getDefaultPayments(),
+    kitFee: Number(document.getElementById("newKitFee").value) || 200,
+    payments: existing?.payments || getDefaultPayments(),
     photo: compressedPhotoBase64 || (existing ? existing.photo : ""),
     sessionsTotal: existing ? existing.sessionsTotal : 1,
     sessionsAttended: existing ? existing.sessionsAttended : 1,
-    career: existing ? existing.career : {
-      starts: 0,
-      subs: 0,
-      goals: 0,
-      assists: 0,
-      penaltiesScored: 0,
-      penaltiesMissed: 0,
-      cleanSheets: 0,
-      penaltiesSaved: 0,
-      yellowCards: 0,
-      redCards: 0
-    },
+    career: existing ? existing.career : { starts: 0, subs: 0, goals: 0, assists: 0, penaltiesScored: 0, penaltiesMissed: 0, cleanSheets: 0, penaltiesSaved: 0, yellowCards: 0, redCards: 0 },
     matchRatings: existing ? existing.matchRatings : []
-  };
-
-  try {
-    await persistPlayer(playerObj);
-    resetPlayerForm();
-    alert(currentLang === "ar" ? "تم حفظ ونشر ملف اللاعب بنجاح." : "Dossier du joueur enregistré et publié.");
-    switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
-  } catch (err) {
-    alert(currentLang === "ar" ? "حدث خطأ أثناء الحفظ." : "Erreur lors de l'enregistrement.");
-  }
+  });
+  resetPlayerForm();
+  alert(currentLang === "ar" ? "تم حفظ ونشر ملف اللاعب بنجاح." : "Dossier enregistré.");
+  switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
 };
 
 window.editPlayerProfile = function(id) {
   if (!isAdmin) return;
   const p = playersList.find(item => item.id === id);
   if (!p) return;
-
   document.getElementById("editPlayerId").value = p.id;
   document.getElementById("newMatricule").value = p.matricule || "";
   document.getElementById("newPlayerNameAr").value = p.nameAr || "";
@@ -1183,16 +1339,16 @@ window.editPlayerProfile = function(id) {
   document.getElementById("newAddress").value = p.address || "";
   document.getElementById("newBirthAct").value = p.birthAct || "";
   document.getElementById("newLicence").value = p.licence || "";
+  document.getElementById("newMedicalCert").value = p.medicalCert ? "1" : "0";
+  document.getElementById("newDnaTech").value = p.dna?.tech ?? 70;
+  document.getElementById("newDnaTac").value = p.dna?.tac ?? 68;
+  document.getElementById("newDnaPhy").value = p.dna?.phy ?? 72;
+  document.getElementById("newDnaMen").value = p.dna?.men ?? 75;
   document.getElementById("newMonthlyFee").value = p.monthlyFee ?? 100;
+  document.getElementById("newSiblingDiscount").value = p.siblingDiscount ?? 0;
   document.getElementById("newRegFee").value = p.registrationFee ?? 150;
-
-  if (p.photo) {
-    document.getElementById("photoPreviewImg").src = p.photo;
-    document.getElementById("photoPreviewWrap").style.display = "block";
-  } else {
-    document.getElementById("photoPreviewWrap").style.display = "none";
-  }
-
+  document.getElementById("newKitFee").value = p.kitFee ?? 200;
+  if (p.photo) { document.getElementById("photoPreviewImg").src = p.photo; document.getElementById("photoPreviewWrap").style.display = "block"; }
   document.getElementById("saveProfileBtn").textContent = t("updatePlayerBtn");
   document.getElementById("cancelEditBtn").style.display = "block";
   switchTab("manage", document.getElementById("navManageBtn"));
@@ -1208,26 +1364,20 @@ window.resetPlayerForm = function() {
 };
 
 window.deletePlayerProfile = async function(id) {
-  if (!isAdmin) return;
-  const msg = currentLang === "ar" ? "هل أنت متأكد من حذف ملف هذا اللاعب نهائياً؟" : "Supprimer définitivement ce joueur ?";
-  if (!confirm(msg)) return;
+  if (!isAdmin || !confirm(currentLang === "ar" ? "حذف ملف هذا اللاعب نهائياً؟" : "Supprimer ce joueur ?")) return;
   await deleteDoc(doc(db, "players", id));
   closeModal();
 };
 
 // =========================================================================
-// 10. النوافذ والتنقل وتغيير اللغة
+// 16. النوافذ والتنقل واللغة
 // =========================================================================
 window.openPlayerModal = function(id) {
   const p = playersList.find(item => item.id === id);
   if (!p) return;
-  const c = p.career || {};
-  const totalPens = (c.penaltiesScored || 0) + (c.penaltiesMissed || 0);
-  const penRate = totalPens > 0 ? ` (${Math.round((c.penaltiesScored / totalPens) * 100)}%)` : "";
-  const age = calculateAge(p.birthDate);
-  const fin = getPlayerPaidStats(p);
+  const c = p.career || {}, age = calculateAge(p.birthDate), fin = getPlayerPaidStats(p);
 
-  const adminSectionHtml = isAdmin ? `
+  const adminBox = isAdmin ? `
     <div class="admin-only-box">
       <div class="admin-only-title">${t("adminBoxTitle")}</div>
       <div class="modal-stat-row"><span>${t("matriculeLabel")}:</span><strong>${p.matricule || "-"}</strong></div>
@@ -1235,14 +1385,11 @@ window.openPlayerModal = function(id) {
       <div class="modal-stat-row"><span>${t("guardianNameLabel")}:</span><strong>${p.guardianName || "-"}</strong></div>
       <div class="modal-stat-row"><span>${t("guardianCinLabel")}:</span><strong>${p.guardianCin || "-"}</strong></div>
       <div class="modal-stat-row"><span>${t("phoneLabel")}:</span><strong dir="ltr">${p.phone || "-"}</strong></div>
-      <div class="modal-stat-row"><span>${t("addressLabel")}:</span><strong>${p.address || "-"}</strong></div>
-      <div class="modal-stat-row"><span>${t("birthActLabel")}:</span><strong>${p.birthAct || "-"}</strong></div>
-      <div class="modal-stat-row"><span>${t("licenceLabel")}:</span><strong>${p.licence || "-"}</strong></div>
-      <div class="modal-stat-row"><span>${t("thMonthlyFee")}:</span><strong>${fin.monthlyFee} DH (${fin.paidMonthsCount}/10)</strong></div>
-      <div class="modal-stat-row"><span>${t("thRegInsurance")}:</span><strong>${fin.payments.registrationPaid ? `✅ ${t("paidText")} (${fin.regFee} DH)` : `❌ ${t("unpaidText")}`}</strong></div>
       <div class="modal-stat-row"><span>${t("thTotalPaid")}:</span><strong>${fin.totalPaid} DH</strong></div>
-      <div style="display:flex; gap:8px; margin-top:10px;">
-        <button class="fc-primary-btn" style="padding:8px;" onclick="closeModal(); editPlayerProfile('${p.id}')">${t("updatePlayerBtn")}</button>
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button class="fc-primary-btn" style="padding:8px; flex:1;" onclick="closeModal(); editPlayerProfile('${p.id}')">${t("updatePlayerBtn")}</button>
+        <button class="pdf-btn" onclick="printPaymentReceipt('${p.id}')">🧾 PDF</button>
+        ${p.phone ? `<a class="wa-btn" href="${getFinanceWhatsAppUrl(p)}" target="_blank" rel="noopener">💬</a>` : ""}
         <button class="fc-danger-btn" style="padding:8px; width:auto;" onclick="deletePlayerProfile('${p.id}')">🗑️</button>
       </div>
     </div>
@@ -1250,24 +1397,15 @@ window.openPlayerModal = function(id) {
 
   document.getElementById("modalTitle").textContent = `${getPlayerName(p)} (#${p.shirtNumber})`;
   document.getElementById("modalBody").innerHTML = `
-    <div style="text-align:center; margin-bottom:12px;">
-      <img src="${p.photo || defaultAvatar}" style="width:86px; height:86px; border-radius:50%; object-fit:cover; border:2px solid #eab308;" />
+    <div style="text-align:center; margin-bottom:8px;">
+      <img src="${p.photo || defaultAvatar}" style="width:82px; height:82px; border-radius:50%; object-fit:cover; border:2px solid #eab308;" />
     </div>
+    ${buildPlayerDnaSvg(p.dna)}
     <div class="modal-stat-row"><span>${t("thCategory")} / ${t("thPosition")}:</span><strong>${p.category} - ${getPosFull(p.positionCode)}</strong></div>
     <div class="modal-stat-row"><span>${t("thRating")}:</span><strong>${getAverageRating(p.matchRatings)} / 10</strong></div>
     <div class="modal-stat-row"><span>${t("thAttRate")}:</span><strong>${getAttendancePct(p)}% (${p.sessionsAttended}/${p.sessionsTotal})</strong></div>
-    <div class="modal-stat-row"><span>${t("modalStarts")}:</span><strong>${c.starts || 0}</strong></div>
-    <div class="modal-stat-row"><span>${t("modalSubs")}:</span><strong>${c.subs || 0}</strong></div>
-    <div class="modal-stat-row"><span>${t("modalGoals")}:</span><strong>${c.goals || 0}</strong></div>
-    <div class="modal-stat-row"><span>${t("modalAssists")}:</span><strong>${c.assists || 0}</strong></div>
-    <div class="modal-stat-row"><span>${t("modalPens")}:</span><strong>${c.penaltiesScored || 0} / ${c.penaltiesMissed || 0}${penRate}</strong></div>
-    ${p.positionCode === "GK" ? `
-      <div class="modal-stat-row"><span>${t("modalCS")}:</span><strong>${c.cleanSheets || 0}</strong></div>
-      <div class="modal-stat-row"><span>${t("modalPenSaved")}:</span><strong>${c.penaltiesSaved || 0}</strong></div>
-    ` : ""}
-    <div class="modal-stat-row"><span>${t("modalCards")}:</span><strong>${c.yellowCards || 0} / ${c.redCards || 0}</strong></div>
-    <div class="modal-stat-row"><span>${t("modalRecent")}:</span><strong>${p.matchRatings && p.matchRatings.length ? p.matchRatings.slice(-5).join(" - ") : "-"}</strong></div>
-    ${adminSectionHtml}
+    <div class="modal-stat-row"><span>${t("modalGoals")} / ${t("modalAssists")}:</span><strong>${c.goals || 0} / ${c.assists || 0}</strong></div>
+    ${adminBox}
   `;
   document.getElementById("playerModal").classList.add("open");
 };
@@ -1293,17 +1431,14 @@ function applyLanguage() {
   document.documentElement.lang = currentLang;
   document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
   document.getElementById("langBtn").textContent = currentLang === "ar" ? "FR" : "عربي";
-
   document.querySelectorAll("[data-i18n]").forEach(el => {
-    const key = el.getAttribute("data-i18n");
-    if (i18n[currentLang][key]) el.textContent = i18n[currentLang][key];
+    const k = el.getAttribute("data-i18n");
+    if (i18n[currentLang][k]) el.textContent = i18n[currentLang][k];
   });
-
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
-    const key = el.getAttribute("data-i18n-placeholder");
-    if (i18n[currentLang][key]) el.placeholder = i18n[currentLang][key];
+    const k = el.getAttribute("data-i18n-placeholder");
+    if (i18n[currentLang][k]) el.placeholder = i18n[currentLang][k];
   });
-
   setAdminState(isAdmin);
   renderAll();
 }
