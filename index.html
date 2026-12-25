@@ -417,11 +417,11 @@
 
     <!-- 8. الإدارة -->
     <section id="tab-manage" class="fc-section">
-      <!-- تنبيهات الوثائق الناقصة -->
+      <!-- تنبيهات وثائق العصبة الناقصة -->
       <div class="fc-panel alert-panel" id="missingDocsPanel" style="display:none;">
         <div class="fc-panel-head">
-          <h2 data-i18n="missingDocsTitle">⚠️ تنبيهات الوثائق الناقصة للتأمين</h2>
-          <p data-i18n="missingDocsDesc">قائمة اللاعبين الذين تنقصهم وثيقة إدارية مع زر تذكير مباشر لولي الأمر عبر واتساب.</p>
+          <h2 data-i18n="missingDocsTitle">⚠️ إشعارات وثائق العصبة الناقصة (مراكش آسفي)</h2>
+          <p data-i18n="missingDocsDesc">قائمة اللاعبين الذين تنقصهم إحدى وثائق العصبة المطلوبة مع زر تذكير مباشر لولي الأمر عبر واتساب.</p>
         </div>
         <div id="missingDocsList" class="att-list"></div>
       </div>
@@ -464,7 +464,7 @@
         <div id="adminSponsorsList" class="att-list" style="margin-top:12px;"></div>
       </div>
 
-      <!-- استمارة التسجيل الكاملة للاعب + DNA -->
+      <!-- استمارة التسجيل الكاملة للاعب + وثائق العصبة -->
       <div class="fc-panel">
         <div class="fc-panel-head">
           <h2 data-i18n="addPlayerTitle">إضافة / تعديل الملف الإداري والرياضي والمالي للاعب</h2>
@@ -524,14 +524,14 @@
             </div>
           </div>
 
-          <div class="section-tag" data-i18n="secGuardian">2. بيانات ولي الأمر والوثائق القانونية</div>
+          <div class="section-tag" data-i18n="secGuardian">2. بيانات ولي الأمر ووثائق العصبة المطلوبة</div>
           <div class="grid-2">
             <div class="form-block">
               <label data-i18n="guardianNameLabel">الاسم الكامل لولي الأمر *</label>
               <input type="text" id="newGuardianName" class="fc-input" required />
             </div>
             <div class="form-block">
-              <label data-i18n="guardianCinLabel">رقم البطاقة الوطنية لولي الأمر (CIN) *</label>
+              <label data-i18n="guardianCinLabel">ب ت و لولي الأمر (CIN) *</label>
               <input type="text" id="newGuardianCin" class="fc-input" placeholder="مثال: EE245515" required />
             </div>
           </div>
@@ -557,8 +557,25 @@
               <input type="text" id="newLicence" class="fc-input" />
             </div>
             <div class="form-block">
-              <label data-i18n="medicalCertLabel">الشهادة الطبية</label>
+              <label data-i18n="medicalCertLabel">شهادة طبية</label>
               <select id="newMedicalCert" class="fc-select">
+                <option value="0" data-i18n="missingOpt">ناقصة</option>
+                <option value="1" data-i18n="doneOpt">متوفرة</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-block">
+              <label data-i18n="commitmentLabel">الاتفاقية / الالتزام</label>
+              <select id="newCommitment" class="fc-select">
+                <option value="0" data-i18n="missingOpt">ناقصة</option>
+                <option value="1" data-i18n="doneOpt">متوفرة</option>
+              </select>
+            </div>
+            <div class="form-block">
+              <label data-i18n="docJ6Label">ج 6 (J6)</label>
+              <select id="newDocJ6" class="fc-select">
                 <option value="0" data-i18n="missingOpt">ناقصة</option>
                 <option value="1" data-i18n="doneOpt">متوفرة</option>
               </select>
