@@ -925,7 +925,7 @@ window.clearTacticalLineup = function() {
 window.closeTacticsModal = () => document.getElementById("tacticsModal").classList.remove("open");
 
 // =========================================================================
-// 12. حساب السن وتحديد الفئات السنية وضغط الصور
+// 12. حساب السن وتحديد الفئات السنية الرسمية (حسب سنة الازدياد) وضغط الصور
 // =========================================================================
 function calculateAge(birthDateStr) {
   if (!birthDateStr) return "";
@@ -938,19 +938,25 @@ function calculateAge(birthDateStr) {
   return age >= 0 ? age : "";
 }
 
-function detectCategoryFromAge(age) {
-  if (age === "" || age === null || isNaN(age)) return "Minime";
-  if (age <= 8) return "Débutant";
-  if (age <= 10) return "Poussin";
-  if (age <= 12) return "Benjamin";
-  if (age <= 14) return "Minime";
-  if (age <= 16) return "Cadet";
+function detectCategoryFromBirthYear(birthDateStr) {
+  if (!birthDateStr) return "Minime";
+  const year = new Date(birthDateStr).getFullYear();
+  if (isNaN(year)) return "Minime";
+
+  if (year >= 2017) return "Débutant";                 // U9 (2017)
+  if (year === 2015 || year === 2016) return "Poussin";  // U10 - U11
+  if (year === 2013 || year === 2014) return "Benjamin"; // U12 - U13
+  if (year === 2011 || year === 2012) return "Minime";   // U14 - U15
+  if (year === 2009 || year === 2010) return "Cadet";    // U16 - U17
+  if (year >= 2006 && year <= 2008) return "Junior";     // U18 - U19 - U20
   return "Junior";
 }
 
 window.autoDetectCategory = function() {
-  const age = calculateAge(document.getElementById("newBirthDate").value);
-  if (age !== "") document.getElementById("newPlayerCat").value = detectCategoryFromAge(age);
+  const dob = document.getElementById("newBirthDate").value;
+  if (dob) {
+    document.getElementById("newPlayerCat").value = detectCategoryFromBirthYear(dob);
+  }
 };
 
 window.previewPlayerPhoto = function(event) {
@@ -1132,7 +1138,7 @@ window.importFromExcel = function(event) {
       const findCol = (kws) => headers.findIndex(h => kws.some(k => h.includes(k)));
       const idxMat = findCol(["matricule"]), idxName = findCol(["nom et prénom", "nom", "joueur"]),
             idxCat = findCol(["catégorie", "categorie"]), idxDob = findCol(["date de naissance", "naissance"]),
-            idxAge = findCol(["âge", "age"]), idxGuard = findCol(["parent", "tuteur"]),
+            idxGuard = findCol(["parent", "tuteur"]),
             idxPhone = findCol(["téléphone", "telephone", "tel"]), idxAddr = findCol(["adresse"]),
             idxAct = findCol(["acte"]), idxLic = findCol(["licensse", "licence"]), idxCin = findCol(["cin"]);
 
@@ -1143,7 +1149,7 @@ window.importFromExcel = function(event) {
         if (!fullName) continue;
         const matRaw = idxMat >= 0 ? String(row[idxMat]).replace(/\.0$/, "").trim() : String(r);
         const dob = idxDob >= 0 ? formatExcelDate(row[idxDob]) : "";
-        const category = (idxCat >= 0 && String(row[idxCat]).trim()) || detectCategoryFromAge(dob ? calculateAge(dob) : (idxAge >= 0 ? parseInt(row[idxAge]) : NaN));
+        const category = (idxCat >= 0 && String(row[idxCat]).trim()) || detectCategoryFromBirthYear(dob);
         const shirtNum = parseInt(matRaw) || (count + 1);
 
         await persistPlayer({
