@@ -131,8 +131,60 @@
       </div>
     </section>
 
-    <!-- 3. استدعاءات المباريات + GPS + التنقل المشترك -->
+    <!-- 3. استدعاءات المباريات + مركز الإعلانات السريعة لكروب الواتساب -->
     <section id="tab-convocations" class="fc-section">
+      <!-- مركز إعلانات كروب الواتساب الموحد -->
+      <div class="fc-panel" id="waBroadcastBox" style="display:none; margin-bottom:14px; border:1px solid #eab308;">
+        <div class="fc-panel-head">
+          <h2>📢 إعلان سريع لكروب الواتساب (تداريب / رحلة / عصبة / بلاطو)</h2>
+          <p>اختر نوع النشاط واملأ التفاصيل، ثم اضغط للنسخ التلقائي وفتح كروب الأكاديمية مباشرة.</p>
+        </div>
+        <div class="grid-2">
+          <div class="form-block">
+            <label>نوع النشاط</label>
+            <select id="waEventType" class="fc-select">
+              <option value="training">⚽ حصة تدريبية</option>
+              <option value="league_match">🏆 مباراة إقصائيات العصبة</option>
+              <option value="plateau">🎪 بلاطو (Plateau)</option>
+              <option value="trip">🚌 رحلة / خرجة رياضية</option>
+            </select>
+          </div>
+          <div class="form-block">
+            <label>الفئة المستهدفة</label>
+            <select id="waEventCategory" class="fc-select">
+              <option value="جميع الفئات">جميع الفئات</option>
+              <option value="Débutant">Débutant (ديبوتون)</option>
+              <option value="Poussin">Poussin (بويسان)</option>
+              <option value="Benjamin">Benjamin (بنجمين)</option>
+              <option value="Minime">Minime (مينيم)</option>
+              <option value="Cadet">Cadet (كادي)</option>
+              <option value="Junior">Junior (جونيور)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-block">
+            <label>التاريخ</label>
+            <input type="date" id="waEventDate" class="fc-input" />
+          </div>
+          <div class="form-block">
+            <label>التوقيت</label>
+            <input type="time" id="waEventTime" class="fc-input" value="10:00" />
+          </div>
+          <div class="form-block">
+            <label>المكان / الملعب / الوجهة</label>
+            <input type="text" id="waEventPlace" class="fc-input" placeholder="مثال: الملعب البلدي التوامة" />
+          </div>
+        </div>
+        <div class="form-block">
+          <label>ملاحظة إضافية (اختياري - المنافس، ثمن الرحلة، إلخ)</label>
+          <input type="text" id="waEventNote" class="fc-input" placeholder="مثال: إحضار البطاقة + البذلة الرسمية + قارورة ماء" />
+        </div>
+        <button type="button" class="fc-gold-btn" onclick="sendEventToWhatsAppGroup()">
+          📢 نسخ الإعلان وفتح كروب الواتساب مباشرة
+        </button>
+      </div>
+
       <div class="fc-panel" id="convocationAdminBox" style="display:none;">
         <div class="fc-panel-head">
           <h2 data-i18n="createConvTitle">📢 إنشاء استدعاء مباراة جديد</h2>
