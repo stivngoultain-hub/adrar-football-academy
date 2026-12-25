@@ -21,13 +21,13 @@ const auth = getAuth(app);
 const MONTHS_KEYS = ["sep", "oct", "nov", "dec", "jan", "feb", "mar", "apr", "may", "jun"];
 
 // =========================================================================
-// الثوابت الجديدة للتعريفة الرسمية لأكاديمية أدرار (بالدرهم)
+// الثوابت الرسمية للتعريفة المالية (بالدرهم)
 // =========================================================================
-const FEE_KIT = 150;          // البذلة الرياضية
-const FEE_INSURANCE = 100;    // التأمين
-const FEE_ENROLLMENT = 50;    // الانخراط
-const FEE_PACK_NORMAL = 300;  // المجموع العادي (150 + 100 + 50)
-const FEE_PACK_SIBLING = 250; // المجموع للإخوة (تخفيض 50 د.م)
+const FEE_KIT = 150;             // البذلة الرياضية
+const FEE_INSURANCE = 100;       // التأمين
+const FEE_ENROLLMENT = 50;       // الانخراط
+const FEE_PACK_NORMAL = 300;     // المجموع العادي (150 + 100 + 50)
+const FEE_PACK_SIBLING = 250;    // المجموع للإخوة (تخفيض 50 د.م)
 const FEE_MONTHLY_NORMAL = 120;  // الواجب الشهري العادي
 const FEE_MONTHLY_SIBLING = 100; // الواجب الشهري للإخوة
 
@@ -84,7 +84,7 @@ let sponsorsList = [];
 // =========================================================================
 const i18n = {
   ar: {
-    academyName: "أكاديمية أدرار لكرة القدم",
+    academyName: "أكاديمية أدرار لكرة القدم التوامة",
     academySubtitle: "المنصة الرسمية لتتبع المسار والملفات الإدارية",
     roleViewer: "وضع الاطلاع",
     roleAdmin: "صلاحية المسؤول",
@@ -97,7 +97,7 @@ const i18n = {
     navFinance: "المالية",
     navManage: "الإدارة",
     sponsorsTitle: "🤝 شركاء ورعاة الأكاديمية",
-    sponsorsSubtitle: "المساهمون الرسميون في دعم المواهب الشابة بأكاديمية أدرار.",
+    sponsorsSubtitle: "المساهمون الرسميون في دعم المواهب الشابة بأكاديمية أدرار التوامة.",
     manageSponsorsTitle: "🤝 إضافة راعي محلي جديد (Sponsor)",
     manageSponsorsDesc: "يظهر إعلان الراعي في لوحة القيادة مع عداد تلقائي لعدد النقرات.",
     addSponsorBtn: "+ إضافة",
@@ -151,7 +151,7 @@ const i18n = {
     thCleanSheets: "شباك نظيفة",
     thRating: "التقييم",
     thDiscount: "إخوة (100/250)",
-    thKitPack: "البذلة+تأمين+انخراط",
+    thKitPack: "البذلة (150)",
     thActions: "إجراءات",
     careerTitle: "السجل الإحصائي لمسار اللاعبين",
     careerSubtitle: "مرتبون من الأصغر سناً إلى الأكبر.",
@@ -258,7 +258,7 @@ const i18n = {
     ageLabel: "سنة"
   },
   fr: {
-    academyName: "Académie Adrar de Football",
+    academyName: "Académie Adrar de Football Touama",
     academySubtitle: "Plateforme officielle de suivi du parcours et gestion administrative",
     roleViewer: "Mode Consultation",
     roleAdmin: "Administrateur",
@@ -325,7 +325,7 @@ const i18n = {
     thCleanSheets: "Clean Sheets",
     thRating: "Note",
     thDiscount: "Fratrie (100/250)",
-    thKitPack: "Tenue+Ass.+Insc.",
+    thKitPack: "Tenue (150)",
     thActions: "Actions",
     careerTitle: "Historique statistique du parcours",
     careerSubtitle: "Classés du plus jeune au plus âgé.",
@@ -447,12 +447,12 @@ function getDefaultPayments() {
   };
 }
 
-// دالة ترتيب اللاعبين من الأصغر سناً إلى الأكبر (تاريخ الازدياد الأحدث أولاً)
+// ترتيب اللاعبين من الأصغر سناً إلى الأكبر (تاريخ الازدياد الأحدث أولاً)
 function sortPlayersYoungestFirst(list) {
   return [...list].sort((a, b) => {
     const da = a.birthDate ? new Date(a.birthDate).getTime() : 0;
     const db = b.birthDate ? new Date(b.birthDate).getTime() : 0;
-    if (da && db) return db - da; // الأحدث تاريخ ازدياد (الأصغر سناً) يظهر أولاً
+    if (da && db) return db - da;
     if (da) return -1;
     if (db) return 1;
     return (a.nameAr || "").localeCompare(b.nameAr || "");
@@ -460,7 +460,7 @@ function sortPlayersYoungestFirst(list) {
 }
 
 // =========================================================================
-// 3. المزامنة السحابية مع Firestore (مع الترتيب حسب السن من الأصغر للأكبر)
+// 3. المزامنة السحابية مع Firestore
 // =========================================================================
 onAuthStateChanged(auth, (user) => {
   setAdminState(!!user);
@@ -534,8 +534,8 @@ function getFinanceWhatsAppUrl(player) {
     .map(m => t("m" + m.charAt(0).toUpperCase() + m.slice(1)));
 
   const msg = currentLang === "ar"
-    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، معكم إدارة أكاديمية أدرار لكرة القدم. نذكركم بالواجبات الشهرية الخاصة باللاعب ${player.nameAr} (${st.effectiveMonthly} د.م/شهر${st.isSibling ? " - تسعيرة الإخوة" : ""}). الأشهر المتبقية: ${unpaidMonths.length ? unpaidMonths.join("، ") : "لا يوجد"}. شكراً لتعاونكم ⚽`
-    : `Bonjour ${player.guardianName || ""}, Académie Adrar. Rappel cotisations de ${player.nameFr || player.nameAr} (${st.effectiveMonthly} DH/mois${st.isSibling ? " - Tarif fratrie" : ""}). Mois restants : ${unpaidMonths.length ? unpaidMonths.join(", ") : "Aucun"}. Merci ⚽`;
+    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، معكم إدارة أكاديمية أدرار لكرة القدم التوامة. نذكركم بالواجبات الشهرية الخاصة باللاعب ${player.nameAr} (${st.effectiveMonthly} د.م/شهر${st.isSibling ? " - تسعيرة الإخوة" : ""}). الأشهر المتبقية: ${unpaidMonths.length ? unpaidMonths.join("، ") : "لا يوجد"}. شكراً لتعاونكم ⚽`
+    : `Bonjour ${player.guardianName || ""}, Académie Adrar Touama. Rappel cotisations de ${player.nameFr || player.nameAr} (${st.effectiveMonthly} DH/mois${st.isSibling ? " - Tarif fratrie" : ""}). Mois restants : ${unpaidMonths.length ? unpaidMonths.join(", ") : "Aucun"}. Merci ⚽`;
 
   return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
 }
@@ -544,13 +544,13 @@ function getMissingDocsWhatsAppUrl(player, missingArr) {
   const waNum = buildWhatsAppNumber(player.phone);
   if (!waNum) return "#";
   const msg = currentLang === "ar"
-    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، إدارة أكاديمية أدرار لكرة القدم. لإتمام ملف تأمين اللاعب ${player.nameAr}، المرجو موافاتنا بالوثائق الناقصة التالية: ${missingArr.join("، ")}. شكراً لكم ⚽`
-    : `Bonjour ${player.guardianName || ""}, Académie Adrar. Pour finaliser l'assurance de ${player.nameFr || player.nameAr}, merci de fournir : ${missingArr.join(", ")}. Merci ⚽`;
+    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، إدارة أكاديمية أدرار لكرة القدم التوامة. لإتمام ملف تأمين اللاعب ${player.nameAr}، المرجو موافاتنا بالوثائق الناقصة التالية: ${missingArr.join("، ")}. شكراً لكم ⚽`
+    : `Bonjour ${player.guardianName || ""}, Académie Adrar Touama. Pour finaliser l'assurance de ${player.nameFr || player.nameAr}, merci de fournir : ${missingArr.join(", ")}. Merci ⚽`;
   return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
 }
 
 // =========================================================================
-// 5. وصل الأداء PDF (بالتفاصيل الجديدة: بذلة 150 + تأمين 100 + انخراط 50 = 300 / إخوة 250)
+// 5. وصل الأداء PDF (مع لوجو الأكاديمية والاسم الرسمي)
 // =========================================================================
 window.printPaymentReceipt = function(playerId) {
   const p = playersList.find(item => item.id === playerId);
@@ -561,7 +561,9 @@ window.printPaymentReceipt = function(playerId) {
     .map(m => t("m" + m.charAt(0).toUpperCase() + m.slice(1)))
     .join("، ");
 
-  const win = window.open("", "_blank", "width=650,height=720");
+  const logoUrl = new URL("logo.png", window.location.href).href;
+
+  const win = window.open("", "_blank", "width=650,height=740");
   win.document.write(`
     <html dir="rtl" lang="ar">
     <head>
@@ -569,17 +571,22 @@ window.printPaymentReceipt = function(playerId) {
       <style>
         body { font-family: 'Cairo', Arial, sans-serif; padding: 30px; color: #0f172a; }
         .box { border: 2px solid #064e3b; border-radius: 12px; padding: 24px; max-width: 550px; margin: auto; }
-        h1 { color: #064e3b; margin: 0 0 6px; font-size: 22px; text-align:center; }
-        .sub { text-align:center; color:#ca8a04; font-weight:bold; margin-bottom:18px; }
-        .row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #cbd5e1; }
+        .receipt-head { text-align:center; margin-bottom:14px; }
+        .receipt-head img { width:84px; height:84px; object-fit:contain; margin-bottom:8px; }
+        h1 { color: #064e3b; margin: 0 0 4px; font-size: 20px; text-align:center; }
+        .sub { text-align:center; color:#ca8a04; font-weight:bold; margin-bottom:18px; font-size:14px; }
+        .row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #cbd5e1; font-size:14px; }
         .total { font-size: 18px; font-weight: 900; color: #064e3b; margin-top: 14px; text-align:center; background:#ecfdf5; padding:10px; border-radius:8px; }
         .sign { display:flex; justify-content:space-between; margin-top:38px; font-size:13px; }
       </style>
     </head>
     <body>
       <div class="box">
-        <h1>⚽ أكاديمية أدرار لكرة القدم</h1>
-        <div class="sub">وصل أداء الواجبات الشهرية، البذلة، التأمين والانخراط</div>
+        <div class="receipt-head">
+          <img src="${logoUrl}" onerror="this.style.display='none'" alt="Logo" />
+          <h1>أكاديمية أدرار لكرة القدم التوامة</h1>
+          <div class="sub">وصل أداء الواجبات الشهرية، البذلة، التأمين والانخراط</div>
+        </div>
         <div class="row"><span>تاريخ الإصدار:</span><strong>${new Date().toLocaleDateString("fr-MA")}</strong></div>
         <div class="row"><span>اللاعب:</span><strong>${p.nameAr} (${p.category})</strong></div>
         <div class="row"><span>رقم الانخراط:</span><strong>${p.matricule || "-"}</strong></div>
@@ -681,14 +688,14 @@ function renderConvocations() {
   }
 
   wrap.innerHTML = convocationsList.map(c => {
-    const shareText = `📢 استدعاء مباراة - أكاديمية أدرار لكرة القدم\nالفئة: ${c.category}\nالمنافس: ${c.opponent}\nالتاريخ: ${c.date} الساعة ${c.time}\nالملعب: ${c.stadium}${c.gps ? `\nالموقع (GPS): ${c.gps}` : ""}`;
+    const shareText = `📢 استدعاء مباراة - أكاديمية أدرار لكرة القدم التوامة\nالفئة: ${c.category}\nالمنافس: ${c.opponent}\nالتاريخ: ${c.date} الساعة ${c.time}\nالملعب: ${c.stadium}${c.gps ? `\nالموقع (GPS): ${c.gps}` : ""}`;
     const waShare = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
     const carpoolHtml = (c.carpools || []).map(cp => `<span class="pay-chip paid" style="cursor:default;">🚗 ${cp}</span>`).join(" ");
 
     return `
       <div class="conv-card">
         <div class="conv-top">
-          <strong style="color:var(--gold-light); font-size:1.05rem;">أكاديمية أدرار VS ${c.opponent}</strong>
+          <strong style="color:var(--gold-light); font-size:1.05rem;">أكاديمية أدرار التوامة VS ${c.opponent}</strong>
           <span class="rate-pill">${c.category}</span>
         </div>
         <div class="modal-stat-row"><span>📅 ${t("convDateLabel")}:</span><strong>${c.date} • ${c.time}</strong></div>
@@ -839,7 +846,7 @@ window.clearTacticalLineup = function() {
 window.closeTacticsModal = () => document.getElementById("tacticsModal").classList.remove("open");
 
 // =========================================================================
-// 11. حساب السن وضغط الصور وحفظ اللاعبين
+// 11. حساب السن وتحديد الفئات السنية وضغط الصور
 // =========================================================================
 function calculateAge(birthDateStr) {
   if (!birthDateStr) return "";
@@ -853,12 +860,13 @@ function calculateAge(birthDateStr) {
 }
 
 function detectCategoryFromAge(age) {
-  if (age === "" || age === null || isNaN(age)) return "U15";
-  if (age <= 9) return "U9";
-  if (age <= 11) return "U11";
-  if (age <= 13) return "U13";
-  if (age <= 15) return "U15";
-  return "U17";
+  if (age === "" || age === null || isNaN(age)) return "Minime";
+  if (age <= 8) return "Débutant";
+  if (age <= 10) return "Poussin";
+  if (age <= 12) return "Benjamin";
+  if (age <= 14) return "Minime";
+  if (age <= 16) return "Cadet";
+  return "Junior";
 }
 
 window.autoDetectCategory = function() {
@@ -1006,7 +1014,7 @@ function renderFinanceTable() {
 }
 
 // =========================================================================
-// 13. استيراد وتصدير Excel (.xlsx) بالتعريفات الجديدة
+// 13. استيراد وتصدير Excel (.xlsx)
 // =========================================================================
 function formatExcelDate(val) {
   if (!val) return "";
@@ -1304,7 +1312,7 @@ window.handleMatchSubmit = async function(e) {
 };
 
 // =========================================================================
-// 15. إضافة وتعديل وحذف اللاعب بالتعريفات الجديدة
+// 15. إضافة وتعديل وحذف اللاعب
 // =========================================================================
 window.handleSavePlayerProfile = async function(e) {
   e.preventDefault();
@@ -1362,7 +1370,7 @@ window.editPlayerProfile = function(id) {
   document.getElementById("newPlayerNameAr").value = p.nameAr || "";
   document.getElementById("newPlayerNameFr").value = p.nameFr || "";
   document.getElementById("newBirthDate").value = p.birthDate || "";
-  document.getElementById("newPlayerCat").value = p.category || "U15";
+  document.getElementById("newPlayerCat").value = p.category || "Minime";
   document.getElementById("newPlayerPos").value = p.positionCode || "FWD";
   document.getElementById("newPlayerNum").value = p.shirtNumber || 10;
   document.getElementById("newGuardianName").value = p.guardianName || "";
