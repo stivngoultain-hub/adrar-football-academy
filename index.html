@@ -2,9 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#090d16" />
-  <title>أكاديمية أدرار لكرة القدم</title>
+  <title>أكاديمية أدرار لكرة القدم التوامة</title>
   <link rel="manifest" href="manifest.json" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -16,9 +16,11 @@
   <header class="top-bar">
     <div class="top-bar-inner">
       <div class="club-brand">
-        <div class="club-crest">⚽</div>
+        <div class="club-crest">
+          <img src="logo.png" alt="Logo" onerror="this.style.display='none'; this.parentElement.textContent='⚽';" style="width:100%; height:100%; object-fit:contain; border-radius:10px;" />
+        </div>
         <div>
-          <h1 data-i18n="academyName">أكاديمية أدرار لكرة القدم</h1>
+          <h1 data-i18n="academyName">أكاديمية أدرار لكرة القدم التوامة</h1>
           <p data-i18n="academySubtitle">المنصة الرسمية لتتبع المسار والملفات الإدارية</p>
         </div>
       </div>
@@ -75,11 +77,12 @@
       <div class="filter-strip">
         <select id="categoryFilter" class="fc-select" onchange="renderPlayers()">
           <option value="ALL" data-i18n="allCategories">جميع الفئات العمرية</option>
-          <option value="U9">U9</option>
-          <option value="U11">U11</option>
-          <option value="U13">U13</option>
-          <option value="U15">U15</option>
-          <option value="U17">U17</option>
+          <option value="Débutant">Débutant (ديبوتون)</option>
+          <option value="Poussin">Poussin (بويسان)</option>
+          <option value="Benjamin">Benjamin (بنجمين)</option>
+          <option value="Minime">Minime (مينيم)</option>
+          <option value="Cadet">Cadet (كادي)</option>
+          <option value="Junior">Junior (جونيور)</option>
         </select>
         <input type="text" id="searchInput" class="fc-input" oninput="renderPlayers()" data-i18n-placeholder="searchPlaceholder" placeholder="بحث بالاسم، رقم القميص، أو رقم الانخراط..." />
       </div>
@@ -91,7 +94,7 @@
         <div class="fc-panel-head" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <h2 data-i18n="sponsorsTitle">🤝 شركاء ورعاة الأكاديمية</h2>
-            <p data-i18n="sponsorsSubtitle">المساهمون الرسميون في دعم المواهب الشابة بأكاديمية أدرار.</p>
+            <p data-i18n="sponsorsSubtitle">المساهمون الرسميون في دعم المواهب الشابة بأكاديمية أدرار التوامة.</p>
           </div>
         </div>
         <div id="sponsorsBannerList" class="sponsors-grid"></div>
@@ -114,11 +117,12 @@
           </select>
           <select id="tacticsCategory" class="fc-select" onchange="renderTacticalPitch()">
             <option value="ALL" data-i18n="allCategories">جميع الفئات</option>
-            <option value="U9">U9</option>
-            <option value="U11">U11</option>
-            <option value="U13">U13</option>
-            <option value="U15">U15</option>
-            <option value="U17">U17</option>
+            <option value="Débutant">Débutant (ديبوتون)</option>
+            <option value="Poussin">Poussin (بويسان)</option>
+            <option value="Benjamin">Benjamin (بنجمين)</option>
+            <option value="Minime">Minime (مينيم)</option>
+            <option value="Cadet">Cadet (كادي)</option>
+            <option value="Junior">Junior (جونيور)</option>
           </select>
           <button class="fc-secondary-btn" onclick="clearTacticalLineup()" data-i18n="clearPitchBtn">إعادة تعيين</button>
         </div>
@@ -143,11 +147,12 @@
             <div class="form-block">
               <label data-i18n="thCategory">الفئة</label>
               <select id="convCategory" class="fc-select">
-                <option value="U9">U9</option>
-                <option value="U11">U11</option>
-                <option value="U13">U13</option>
-                <option value="U15" selected>U15</option>
-                <option value="U17">U17</option>
+                <option value="Débutant">Débutant (ديبوتون)</option>
+                <option value="Poussin">Poussin (بويسان)</option>
+                <option value="Benjamin">Benjamin (بنجمين)</option>
+                <option value="Minime" selected>Minime (مينيم)</option>
+                <option value="Cadet">Cadet (كادي)</option>
+                <option value="Junior">Junior (جونيور)</option>
               </select>
             </div>
           </div>
@@ -219,7 +224,7 @@
       <div class="fc-panel">
         <div class="fc-panel-head">
           <h2 data-i18n="careerTitle">السجل الإحصائي لمسار اللاعبين</h2>
-          <p data-i18n="careerSubtitle">بيانات دقيقة ومحدثة لحظياً لجميع عناصر الأكاديمية.</p>
+          <p data-i18n="careerSubtitle">مرتبون من الأصغر سناً إلى الأكبر.</p>
         </div>
         <div class="table-container">
           <table>
@@ -365,14 +370,14 @@
       </div>
     </section>
 
-    <!-- 7. المالية: الواجبات الشهرية + التأمين + الألبسة + تخفيض الإخوة + وصل PDF + واتساب -->
+    <!-- 7. المالية -->
     <section id="tab-finance" class="fc-section">
       <div class="kpi-row" id="financeKpiRow"></div>
 
       <div class="fc-panel export-highlight">
         <div class="fc-panel-head">
-          <h2 data-i18n="financeTitle">💳 سجل الواجبات الشهرية ورسوم التأمين والألبسة</h2>
-          <p data-i18n="financeSubtitle">اضغط على أي خانة لتغيير حالتها بين (خالص ✅) و(غير خالص ❌)، مع إصدار وصل PDF وإرسال تذكير واتساب.</p>
+          <h2 data-i18n="financeTitle">💳 المالية (البذلة 150 | التأمين 100 | الانخراط 50 = 300 د.م | الإخوة 250 د.م و100 د.م/شهر)</h2>
+          <p data-i18n="financeSubtitle">اللاعبون مرتبون من الأصغر سناً إلى الأكبر. اضغط على أي خانة لتغيير حالتها أو إصدار وصل PDF.</p>
         </div>
 
         <div class="grid-2" style="margin-bottom:14px;">
@@ -386,10 +391,10 @@
               <tr>
                 <th data-i18n="thMatricule">رقم الانخراط</th>
                 <th data-i18n="thPlayer">اللاعب</th>
-                <th data-i18n="thMonthlyFee">الواجب (د.م)</th>
-                <th data-i18n="thDiscount">تخفيض إخوة</th>
-                <th data-i18n="thRegInsurance">التأمين</th>
-                <th data-i18n="thKitPack">الألبسة</th>
+                <th data-i18n="thMonthlyFee">الواجب الشهري</th>
+                <th data-i18n="thDiscount">إخوة (100/250)</th>
+                <th data-i18n="thRegInsurance">التأمين+الانخراط (150)</th>
+                <th data-i18n="thKitPack">البذلة (150)</th>
                 <th data-i18n="mSep">شتنبر</th>
                 <th data-i18n="mOct">أكتوبر</th>
                 <th data-i18n="mNov">نونبر</th>
@@ -410,7 +415,7 @@
       </div>
     </section>
 
-    <!-- 8. الإدارة: تنبيهات الوثائق الناقصة + Excel + الرعاة + استمارة اللاعب -->
+    <!-- 8. الإدارة -->
     <section id="tab-manage" class="fc-section">
       <!-- تنبيهات الوثائق الناقصة -->
       <div class="fc-panel alert-panel" id="missingDocsPanel" style="display:none;">
@@ -493,11 +498,12 @@
             <div class="form-block">
               <label data-i18n="thCategory">الفئة العمرية *</label>
               <select id="newPlayerCat" class="fc-select">
-                <option value="U9">U9</option>
-                <option value="U11">U11</option>
-                <option value="U13">U13</option>
-                <option value="U15" selected>U15</option>
-                <option value="U17">U17</option>
+                <option value="Débutant">Débutant (ديبوتون)</option>
+                <option value="Poussin">Poussin (بويسان)</option>
+                <option value="Benjamin">Benjamin (بنجمين)</option>
+                <option value="Minime" selected>Minime (مينيم)</option>
+                <option value="Cadet">Cadet (كادي)</option>
+                <option value="Junior">Junior (جونيور)</option>
               </select>
             </div>
           </div>
@@ -579,25 +585,25 @@
             </div>
           </div>
 
-          <div class="section-tag" data-i18n="secFinance">4. الواجبات الشهرية، التأمين، الألبسة، وتخفيض الإخوة</div>
+          <div class="section-tag" data-i18n="secFinance">4. الواجبات الشهرية (120 / 100 للإخوة)، التأمين، البذلة والانخراط</div>
           <div class="grid-2">
             <div class="form-block">
-              <label data-i18n="monthlyFeeLabel">قيمة الواجب الشهري (د.م) *</label>
-              <input type="number" id="newMonthlyFee" class="fc-input" value="100" min="0" required />
+              <label data-i18n="monthlyFeeLabel">الواجب الشهري (د.م) *</label>
+              <input type="number" id="newMonthlyFee" class="fc-input" value="120" min="0" required />
             </div>
             <div class="form-block">
-              <label data-i18n="discountLabel">تخفيض الإخوة (د.م/شهر)</label>
+              <label data-i18n="discountLabel">تخفيض الإخوة الشهري (20 د.م للإخوة)</label>
               <input type="number" id="newSiblingDiscount" class="fc-input" value="0" min="0" />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-block">
-              <label data-i18n="regFeeLabel">واجب الانخراط والتأمين السنوي (د.م)</label>
+              <label data-i18n="regFeeLabel">التأمين والانخراط (100 + 50 = 150 د.م)</label>
               <input type="number" id="newRegFee" class="fc-input" value="150" min="0" />
             </div>
             <div class="form-block">
-              <label data-i18n="kitFeeLabel">حزمة التجهيزات والألبسة (Pack Tenues)</label>
-              <input type="number" id="newKitFee" class="fc-input" value="200" min="0" />
+              <label data-i18n="kitFeeLabel">البذلة الرياضية (150 د.م)</label>
+              <input type="number" id="newKitFee" class="fc-input" value="150" min="0" />
             </div>
           </div>
 
