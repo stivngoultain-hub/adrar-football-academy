@@ -108,8 +108,8 @@ const i18n = {
     convStadiumLabel: "اسم الملعب",
     convGpsLabel: "رابط Google Maps (GPS)",
     saveConvBtn: "نشر الاستدعاء للجميع",
-    missingDocsTitle: "⚠️ تنبيهات الوثائق الناقصة للتأمين",
-    missingDocsDesc: "قائمة اللاعبين الذين تنقصهم وثيقة إدارية مع زر تذكير مباشر لولي الأمر عبر واتساب.",
+    missingDocsTitle: "⚠️ إشعارات وثائق العصبة الناقصة (مراكش آسفي)",
+    missingDocsDesc: "قائمة اللاعبين الذين تنقصهم إحدى وثائق العصبة المطلوبة مع زر تذكير مباشر لولي الأمر عبر واتساب.",
     tacticsTitle: "🧩 اللوحة التكتيكية التفاعلية (Ardoise Tactique)",
     tacticsSubtitle: "اختر الخطة والفئة العمرية، ثم اضغط على أي مركز في الملعب لتعيين لاعب من الفريق.",
     clearPitchBtn: "إعادة تعيين",
@@ -209,7 +209,7 @@ const i18n = {
     addPlayerTitle: "إضافة / تعديل الملف الإداري والرياضي والمالي للاعب",
     addPlayerSubtitle: "جميع المعطيات الإدارية والمالية محمية ولا تظهر إلا للمسؤول المصرح له.",
     secIdentity: "1. الهوية والبيانات الرياضية",
-    secGuardian: "2. بيانات ولي الأمر والوثائق القانونية",
+    secGuardian: "2. بيانات ولي الأمر ووثائق العصبة المطلوبة",
     secDna: "3. مؤشرات تطور اللاعب (Player DNA / 99)",
     secFinance: "4. الواجبات الشهرية (120 / 100 للإخوة)، التأمين، البذلة والانخراط",
     playerNameArLabel: "الاسم الكامل للاعب (بالعربية) *",
@@ -218,12 +218,14 @@ const i18n = {
     birthDateLabel: "تاريخ الازدياد *",
     shirtNumLabel: "رقم القميص *",
     guardianNameLabel: "الاسم الكامل لولي الأمر *",
-    guardianCinLabel: "رقم البطاقة الوطنية لولي الأمر (CIN) *",
+    guardianCinLabel: "ب ت و لولي الأمر (CIN) *",
     phoneLabel: "رقم هاتف ولي الأمر *",
     addressLabel: "العنوان الكامل",
     birthActLabel: "رقم عقد الازدياد",
     licenceLabel: "رقم الرخصة الجامعية",
-    medicalCertLabel: "الشهادة الطبية",
+    medicalCertLabel: "شهادة طبية",
+    commitmentLabel: "الاتفاقية / الالتزام",
+    docJ6Label: "ج 6 (J6)",
     missingOpt: "ناقصة",
     doneOpt: "متوفرة",
     monthlyFeeLabel: "الواجب الشهري (د.م) * [120 عادي | 100 إخوة]",
@@ -282,8 +284,8 @@ const i18n = {
     convStadiumLabel: "Stade",
     convGpsLabel: "Lien Google Maps (GPS)",
     saveConvBtn: "Publier la convocation",
-    missingDocsTitle: "⚠️ Alertes Pièces Manquantes (Assurance)",
-    missingDocsDesc: "Joueurs avec documents manquants et rappel WhatsApp en un clic.",
+    missingDocsTitle: "⚠️ Alertes Pièces Manquantes (Ligue Marrakech-Safi)",
+    missingDocsDesc: "Joueurs avec documents de la ligue manquants et rappel WhatsApp.",
     tacticsTitle: "🧩 Ardoise Tactique Interactive",
     tacticsSubtitle: "Choisissez la formation et cliquez sur un poste pour y placer un joueur.",
     clearPitchBtn: "Réinitialiser",
@@ -383,7 +385,7 @@ const i18n = {
     addPlayerTitle: "Ajouter / Modifier le dossier administratif, financier et sportif",
     addPlayerSubtitle: "Les données personnelles et financières sont strictement réservées à l'administrateur.",
     secIdentity: "1. Identité et données sportives",
-    secGuardian: "2. Tuteur légal et documents administratifs",
+    secGuardian: "2. Tuteur légal et documents de la Ligue",
     secDna: "3. Radar de progression (Player DNA / 99)",
     secFinance: "4. Cotisations (120 / 100 Fratrie), Tenue, Assurance et Inscription",
     playerNameArLabel: "Nom complet du joueur (Arabe) *",
@@ -392,12 +394,14 @@ const i18n = {
     birthDateLabel: "Date de naissance *",
     shirtNumLabel: "Numéro de maillot *",
     guardianNameLabel: "Nom complet du Parent / Tuteur *",
-    guardianCinLabel: "N° CIN du Tuteur *",
+    guardianCinLabel: "CIN du Tuteur *",
     phoneLabel: "Téléphone du Tuteur *",
     addressLabel: "Adresse complète",
-    birthActLabel: "N° Acte de Naissance",
+    birthActLabel: "Acte de Naissance",
     licenceLabel: "N° Licence",
     medicalCertLabel: "Certificat médical",
+    commitmentLabel: "Engagement / Convention",
+    docJ6Label: "J6",
     missingOpt: "Manquant",
     doneOpt: "Fourni",
     monthlyFeeLabel: "Cotisation mensuelle (DH) * [120 | 100 Fratrie]",
@@ -447,7 +451,7 @@ function getDefaultPayments() {
   };
 }
 
-// ترتيب اللاعبين من الأصغر سناً إلى الأكبر (تاريخ الازدياد الأحدث أولاً)
+// ترتيب اللاعبين من الأصغر سناً إلى الأكبر
 function sortPlayersYoungestFirst(list) {
   return [...list].sort((a, b) => {
     const da = a.birthDate ? new Date(a.birthDate).getTime() : 0;
@@ -544,8 +548,8 @@ function getMissingDocsWhatsAppUrl(player, missingArr) {
   const waNum = buildWhatsAppNumber(player.phone);
   if (!waNum) return "#";
   const msg = currentLang === "ar"
-    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، إدارة أكاديمية أدرار لكرة القدم التوامة. لإتمام ملف تأمين اللاعب ${player.nameAr}، المرجو موافاتنا بالوثائق الناقصة التالية: ${missingArr.join("، ")}. شكراً لكم ⚽`
-    : `Bonjour ${player.guardianName || ""}, Académie Adrar Touama. Pour finaliser l'assurance de ${player.nameFr || player.nameAr}, merci de fournir : ${missingArr.join(", ")}. Merci ⚽`;
+    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، إدارة أكاديمية أدرار لكرة القدم التوامة. لإتمام ملف تسجيل اللاعب ${player.nameAr} لدى العصبة، المرجو موافاتنا بالوثائق الناقصة التالية: ${missingArr.join("، ")}. شكراً لتعاونكم ⚽`
+    : `Bonjour ${player.guardianName || ""}, Académie Adrar Touama. Pour finaliser le dossier Ligue de ${player.nameFr || player.nameAr}, merci de fournir : ${missingArr.join(", ")}. Merci ⚽`;
   return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -606,15 +610,25 @@ window.printPaymentReceipt = function(playerId) {
 };
 
 // =========================================================================
-// 6. تنبيهات الوثائق الناقصة (Alertes Pièces Manquantes)
+// 6. إشعارات وثائق العصبة الناقصة (عقد الازدياد، شهادة طبية، الاتفاقية/الالتزام، ب ت و لولي الأمر، ج 6)
 // =========================================================================
 function getMissingDocs(p) {
   const missing = [];
-  if (!p.photo) missing.push(currentLang === "ar" ? "الصورة الشخصية" : "Photo");
-  if (!p.guardianCin) missing.push("CIN");
-  if (!p.birthAct) missing.push(currentLang === "ar" ? "عقد الازدياد" : "Acte de naissance");
-  if (!p.licence) missing.push(currentLang === "ar" ? "الرخصة" : "Licence");
-  if (!p.medicalCert) missing.push(currentLang === "ar" ? "الشهادة الطبية" : "Certificat médical");
+  if (!p.birthAct || String(p.birthAct).trim() === "") {
+    missing.push(currentLang === "ar" ? "عقد الازدياد" : "Acte de naissance");
+  }
+  if (!p.medicalCert) {
+    missing.push(currentLang === "ar" ? "شهادة طبية" : "Certificat médical");
+  }
+  if (!p.commitment) {
+    missing.push(currentLang === "ar" ? "الاتفاقية / الالتزام" : "Engagement / Convention");
+  }
+  if (!p.guardianCin || String(p.guardianCin).trim() === "") {
+    missing.push(currentLang === "ar" ? "ب ت و لولي الأمر" : "CIN Tuteur");
+  }
+  if (!p.docJ6) {
+    missing.push(currentLang === "ar" ? "ج 6" : "J6");
+  }
   return missing;
 }
 
@@ -636,9 +650,14 @@ function renderMissingDocsAlerts() {
     <div class="att-item">
       <div>
         <strong>${getPlayerName(p)}</strong> <span style="color:var(--gold-light); font-size:0.74rem;">(${p.category})</span>
-        <div style="font-size:0.75rem; color:#fca5a5;">${missing.join(" • ")}</div>
+        <div style="font-size:0.78rem; color:#fca5a5; margin-top:3px;">
+          ${currentLang === "ar" ? "تنقصه:" : "Manquant :"} <strong>${missing.join(" • ")}</strong>
+        </div>
       </div>
-      ${p.phone ? `<a class="wa-btn" href="${getMissingDocsWhatsAppUrl(p, missing)}" target="_blank" rel="noopener">💬</a>` : ""}
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="fc-edit-mini-btn" onclick="editPlayerProfile('${p.id}')" title="تحديث الوثائق">✏️</button>
+        ${p.phone ? `<a class="wa-btn" href="${getMissingDocsWhatsAppUrl(p, missing)}" target="_blank" rel="noopener">💬</a>` : ""}
+      </div>
     </div>
   `).join("");
 }
@@ -900,7 +919,7 @@ async function persistPlayer(playerObj) {
 }
 
 // =========================================================================
-// 12. تدبير المالية (الواجبات 120/100، البذلة 150 + التأمين 100 + الانخراط 50 = 300 / الإخوة 250)
+// 12. تدبير المالية
 // =========================================================================
 function getPlayerPaidStats(p) {
   const isSibling = Number(p.siblingDiscount || 0) > 0 || !!p.isSibling;
@@ -908,9 +927,9 @@ function getPlayerPaidStats(p) {
   const siblingDiscount = isSibling ? Math.max(0, FEE_MONTHLY_NORMAL - FEE_MONTHLY_SIBLING) : Number(p.siblingDiscount || 0);
   const effectiveMonthly = isSibling ? FEE_MONTHLY_SIBLING : monthlyFee;
 
-  const packTotal = isSibling ? FEE_PACK_SIBLING : FEE_PACK_NORMAL; // 250 للإخوة / 300 عادي
-  const regFee = isSibling ? (FEE_INSURANCE + FEE_ENROLLMENT - 50) : (FEE_INSURANCE + FEE_ENROLLMENT); // 100 أو 150
-  const kitFee = FEE_KIT; // 150 د.م
+  const packTotal = isSibling ? FEE_PACK_SIBLING : FEE_PACK_NORMAL;
+  const regFee = isSibling ? (FEE_INSURANCE + FEE_ENROLLMENT - 50) : (FEE_INSURANCE + FEE_ENROLLMENT);
+  const kitFee = FEE_KIT;
 
   const payments = p.payments || getDefaultPayments();
   const monthsObj = payments.months || {};
@@ -1083,6 +1102,8 @@ window.importFromExcel = function(event) {
           birthAct: idxAct >= 0 ? String(row[idxAct]).replace(/\.0$/, "").trim() : "",
           licence: idxLic >= 0 ? String(row[idxLic]).replace(/\.0$/, "").trim() : "",
           medicalCert: false,
+          commitment: false,
+          docJ6: false,
           dna: { tech: 70, tac: 68, phy: 72, men: 75 },
           isSibling: false,
           monthlyFee: FEE_MONTHLY_NORMAL,
@@ -1113,8 +1134,10 @@ window.exportToExcelAdmin = function() {
     "N°": i + 1, "Matricule": p.matricule || "", "Nom et prénom": p.nameFr || p.nameAr || "",
     "Catégorie": p.category || "", "Date de naissance": p.birthDate || "", "Âge": calculateAge(p.birthDate),
     "Parent / Tuteur": p.guardianName || "", "Téléphone": p.phone || "", "Adresse": p.address || "",
-    "N° Acte": p.birthAct || "", "N° Licence": p.licence || "", "N° CIN Tuteur": p.guardianCin || "",
-    "Certificat Médical": p.medicalCert ? "Fourni" : "Manquant"
+    "Acte de naissance": p.birthAct || "Manquant", "N° Licence": p.licence || "", "CIN Tuteur": p.guardianCin || "Manquant",
+    "Certificat Médical": p.medicalCert ? "Fourni" : "Manquant",
+    "Engagement / Convention": p.commitment ? "Fourni" : "Manquant",
+    "J6": p.docJ6 ? "Fourni" : "Manquant"
   }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "ADMIN");
@@ -1312,7 +1335,7 @@ window.handleMatchSubmit = async function(e) {
 };
 
 // =========================================================================
-// 15. إضافة وتعديل وحذف اللاعب
+// 15. إضافة وتعديل وحذف اللاعب (مع الاتفاقية/الالتزام و ج 6)
 // =========================================================================
 window.handleSavePlayerProfile = async function(e) {
   e.preventDefault();
@@ -1338,6 +1361,8 @@ window.handleSavePlayerProfile = async function(e) {
     birthAct: document.getElementById("newBirthAct").value.trim(),
     licence: document.getElementById("newLicence").value.trim(),
     medicalCert: document.getElementById("newMedicalCert").value === "1",
+    commitment: document.getElementById("newCommitment").value === "1",
+    docJ6: document.getElementById("newDocJ6").value === "1",
     dna: {
       tech: Number(document.getElementById("newDnaTech").value) || 70,
       tac: Number(document.getElementById("newDnaTac").value) || 68,
@@ -1380,6 +1405,8 @@ window.editPlayerProfile = function(id) {
   document.getElementById("newBirthAct").value = p.birthAct || "";
   document.getElementById("newLicence").value = p.licence || "";
   document.getElementById("newMedicalCert").value = p.medicalCert ? "1" : "0";
+  document.getElementById("newCommitment").value = p.commitment ? "1" : "0";
+  document.getElementById("newDocJ6").value = p.docJ6 ? "1" : "0";
   document.getElementById("newDnaTech").value = p.dna?.tech ?? 70;
   document.getElementById("newDnaTac").value = p.dna?.tac ?? 68;
   document.getElementById("newDnaPhy").value = p.dna?.phy ?? 72;
@@ -1416,6 +1443,7 @@ window.openPlayerModal = function(id) {
   const p = playersList.find(item => item.id === id);
   if (!p) return;
   const c = p.career || {}, age = calculateAge(p.birthDate), fin = getPlayerPaidStats(p);
+  const missing = getMissingDocs(p);
 
   const adminBox = isAdmin ? `
     <div class="admin-only-box">
@@ -1426,6 +1454,7 @@ window.openPlayerModal = function(id) {
       <div class="modal-stat-row"><span>${t("guardianCinLabel")}:</span><strong>${p.guardianCin || "-"}</strong></div>
       <div class="modal-stat-row"><span>${t("phoneLabel")}:</span><strong dir="ltr">${p.phone || "-"}</strong></div>
       <div class="modal-stat-row"><span>${t("thTotalPaid")}:</span><strong>${fin.totalPaid} DH</strong></div>
+      ${missing.length ? `<div style="margin-top:8px; padding:8px; border-radius:8px; background:rgba(239,68,68,0.12); color:#fca5a5; font-size:0.78rem;">⚠️ وثائق العصبة الناقصة: <strong>${missing.join(" • ")}</strong></div>` : `<div style="margin-top:8px; padding:6px; border-radius:8px; background:rgba(16,185,129,0.12); color:#6ee7b7; font-size:0.78rem;">✅ ملف العصبة مكتمل</div>`}
       <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
         <button class="fc-primary-btn" style="padding:8px; flex:1;" onclick="closeModal(); editPlayerProfile('${p.id}')">${t("updatePlayerBtn")}</button>
         <button class="pdf-btn" onclick="printPaymentReceipt('${p.id}')">🧾 PDF</button>
