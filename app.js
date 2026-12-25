@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // =========================================================================
@@ -19,6 +19,17 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 const MONTHS_KEYS = ["sep", "oct", "nov", "dec", "jan", "feb", "mar", "apr", "may", "jun"];
+
+// =========================================================================
+// الثوابت الجديدة للتعريفة الرسمية لأكاديمية أدرار (بالدرهم)
+// =========================================================================
+const FEE_KIT = 150;          // البذلة الرياضية
+const FEE_INSURANCE = 100;    // التأمين
+const FEE_ENROLLMENT = 50;    // الانخراط
+const FEE_PACK_NORMAL = 300;  // المجموع العادي (150 + 100 + 50)
+const FEE_PACK_SIBLING = 250; // المجموع للإخوة (تخفيض 50 د.م)
+const FEE_MONTHLY_NORMAL = 120;  // الواجب الشهري العادي
+const FEE_MONTHLY_SIBLING = 100; // الواجب الشهري للإخوة
 
 const FORMATIONS = {
   "4-3-3": [
@@ -139,11 +150,11 @@ const i18n = {
     thPenalties: "ركلات الجزاء",
     thCleanSheets: "شباك نظيفة",
     thRating: "التقييم",
-    thDiscount: "تخفيض إخوة",
-    thKitPack: "الألبسة",
+    thDiscount: "إخوة (100/250)",
+    thKitPack: "البذلة+تأمين+انخراط",
     thActions: "إجراءات",
     careerTitle: "السجل الإحصائي لمسار اللاعبين",
-    careerSubtitle: "بيانات دقيقة ومحدثة لحظياً لجميع عناصر الأكاديمية.",
+    careerSubtitle: "مرتبون من الأصغر سناً إلى الأكبر.",
     matchTitle: "إدخال ورقة مباراة وتقييم الأداء",
     matchSubtitle: "يتم احتساب التقييم تلقائياً بناءً على الأداء الفعلي والالتزام في الملعب.",
     selectPlayerLabel: "اللاعب",
@@ -172,10 +183,10 @@ const i18n = {
     critSpirit: "القتالية والمساندة الجماعية (+0.5)",
     critFocus: "التركيز الذهني وتفادي الأخطاء (+0.5)",
     saveMatchBtn: "حفظ المباراة ونشر التحديث",
-    financeTitle: "💳 سجل الواجبات الشهرية ورسوم التأمين والألبسة",
-    financeSubtitle: "اضغط على أي خانة لتغيير حالتها بين (خالص ✅) و(غير خالص ❌)، مع إصدار وصل PDF وإرسال تذكير واتساب.",
-    thMonthlyFee: "الواجب (د.م)",
-    thRegInsurance: "التأمين",
+    financeTitle: "💳 المالية (البذلة 150 | التأمين 100 | الانخراط 50 = 300 د.م | الإخوة 250 د.م و100 د.م/شهر)",
+    financeSubtitle: "اللاعبون مرتبون من الأصغر سناً إلى الأكبر. اضغط على أي خانة لتغيير حالتها أو إصدار وصل PDF.",
+    thMonthlyFee: "الواجب الشهري",
+    thRegInsurance: "التأمين+الانخراط (150)",
     mSep: "شتنبر",
     mOct: "أكتوبر",
     mNov: "نونبر",
@@ -186,7 +197,7 @@ const i18n = {
     mApr: "أبريل",
     mMay: "ماي",
     mJun: "يونيو",
-    thTotalPaid: "المجموع",
+    thTotalPaid: "المجموع المؤدى",
     paidText: "خالص",
     unpaidText: "غير خالص",
     excelSectionTitle: "📊 الاستيراد والتصدير المباشر لملفات Excel (.xlsx)",
@@ -200,7 +211,7 @@ const i18n = {
     secIdentity: "1. الهوية والبيانات الرياضية",
     secGuardian: "2. بيانات ولي الأمر والوثائق القانونية",
     secDna: "3. مؤشرات تطور اللاعب (Player DNA / 99)",
-    secFinance: "4. الواجبات الشهرية، التأمين، الألبسة، وتخفيض الإخوة",
+    secFinance: "4. الواجبات الشهرية (120 / 100 للإخوة)، التأمين، البذلة والانخراط",
     playerNameArLabel: "الاسم الكامل للاعب (بالعربية) *",
     playerNameFrLabel: "الاسم الكامل للاعب (بالفرنسية) *",
     matriculeLabel: "رقم التسجيل (Matricule) *",
@@ -215,10 +226,10 @@ const i18n = {
     medicalCertLabel: "الشهادة الطبية",
     missingOpt: "ناقصة",
     doneOpt: "متوفرة",
-    monthlyFeeLabel: "قيمة الواجب الشهري (د.م) *",
-    discountLabel: "تخفيض الإخوة (د.م/شهر)",
-    regFeeLabel: "واجب الانخراط والتأمين السنوي (د.م)",
-    kitFeeLabel: "حزمة التجهيزات والألبسة (Pack Tenues)",
+    monthlyFeeLabel: "الواجب الشهري (د.م) * [120 عادي | 100 إخوة]",
+    discountLabel: "تخفيض شهري للإخوة (20 د.م للإخوة)",
+    regFeeLabel: "التأمين والانخراط (د.م) [100 تأمين + 50 انخراط = 150]",
+    kitFeeLabel: "البذلة الرياضية (150 د.م)",
     playerPhotoLabel: "الصورة الشخصية للاعب (تُضغط تلقائياً)",
     addPlayerBtn: "حفظ ونشر ملف اللاعب",
     updatePlayerBtn: "تحديث بيانات اللاعب",
@@ -244,7 +255,7 @@ const i18n = {
     modalCards: "البطاقات (صفراء / حمراء)",
     modalRecent: "آخر التقييمات المحسوبة",
     adminBoxTitle: "🔒 الملف الإداري والمالي وولي الأمر (خاص بالمسؤول)",
-    ageLabel: "السن"
+    ageLabel: "سنة"
   },
   fr: {
     academyName: "Académie Adrar de Football",
@@ -313,11 +324,11 @@ const i18n = {
     thPenalties: "Penaltys",
     thCleanSheets: "Clean Sheets",
     thRating: "Note",
-    thDiscount: "Remise Fratrie",
-    thKitPack: "Pack Tenues",
+    thDiscount: "Fratrie (100/250)",
+    thKitPack: "Tenue+Ass.+Insc.",
     thActions: "Actions",
     careerTitle: "Historique statistique du parcours",
-    careerSubtitle: "Données précises et synchronisées en temps réel.",
+    careerSubtitle: "Classés du plus jeune au plus âgé.",
     matchTitle: "Saisie de match et évaluation",
     matchSubtitle: "La note sur 10 est calculée automatiquement selon les actions réelles.",
     selectPlayerLabel: "Joueur",
@@ -346,10 +357,10 @@ const i18n = {
     critSpirit: "Combativité et esprit collectif (+0.5)",
     critFocus: "Concentration et maîtrise technique (+0.5)",
     saveMatchBtn: "Enregistrer et publier",
-    financeTitle: "💳 Registre des cotisations, assurances et packs tenues",
-    financeSubtitle: "Cliquez pour basculer (Payé ✅ / Impayé ❌), générer un reçu PDF ou envoyer un rappel WhatsApp.",
-    thMonthlyFee: "Cotisation",
-    thRegInsurance: "Assurance",
+    financeTitle: "💳 Finances (Tenue 150 | Ass. 100 | Insc. 50 = 300 DH | Fratrie: 250 DH et 100 DH/mois)",
+    financeSubtitle: "Classés du plus jeune au plus âgé. Cliquez pour basculer (Payé / Impayé) ou générer le reçu PDF.",
+    thMonthlyFee: "Mensualité",
+    thRegInsurance: "Ass.+Insc. (150)",
     mSep: "Sep",
     mOct: "Oct",
     mNov: "Nov",
@@ -360,7 +371,7 @@ const i18n = {
     mApr: "Avr",
     mMay: "Mai",
     mJun: "Juin",
-    thTotalPaid: "Total",
+    thTotalPaid: "Total Payé",
     paidText: "Payé",
     unpaidText: "Impayé",
     excelSectionTitle: "📊 Importation et Exportation directe Excel (.xlsx)",
@@ -374,7 +385,7 @@ const i18n = {
     secIdentity: "1. Identité et données sportives",
     secGuardian: "2. Tuteur légal et documents administratifs",
     secDna: "3. Radar de progression (Player DNA / 99)",
-    secFinance: "4. Cotisations, Assurance, Pack Tenues et Remise Fratrie",
+    secFinance: "4. Cotisations (120 / 100 Fratrie), Tenue, Assurance et Inscription",
     playerNameArLabel: "Nom complet du joueur (Arabe) *",
     playerNameFrLabel: "Nom complet du joueur (Français) *",
     matriculeLabel: "Numéro de Matricule *",
@@ -389,10 +400,10 @@ const i18n = {
     medicalCertLabel: "Certificat médical",
     missingOpt: "Manquant",
     doneOpt: "Fourni",
-    monthlyFeeLabel: "Cotisation mensuelle (DH) *",
-    discountLabel: "Remise Fratrie (DH/mois)",
-    regFeeLabel: "Assurance & inscription annuelle (DH)",
-    kitFeeLabel: "Pack Équipements / Tenues (DH)",
+    monthlyFeeLabel: "Cotisation mensuelle (DH) * [120 | 100 Fratrie]",
+    discountLabel: "Remise Fratrie mensuelle (20 DH)",
+    regFeeLabel: "Assurance & Inscription (100 + 50 = 150 DH)",
+    kitFeeLabel: "Tenue sportive (150 DH)",
     playerPhotoLabel: "Photo du joueur (optimisée automatiquement)",
     addPlayerBtn: "Enregistrer et publier le dossier",
     updatePlayerBtn: "Mettre à jour le dossier",
@@ -418,7 +429,7 @@ const i18n = {
     modalCards: "Cartons (jaunes / rouges)",
     modalRecent: "Dernières notes obtenues",
     adminBoxTitle: "🔒 Dossier Administratif & Financier (Réservé Admin)",
-    ageLabel: "Âge"
+    ageLabel: "ans"
   }
 };
 
@@ -436,16 +447,29 @@ function getDefaultPayments() {
   };
 }
 
+// دالة ترتيب اللاعبين من الأصغر سناً إلى الأكبر (تاريخ الازدياد الأحدث أولاً)
+function sortPlayersYoungestFirst(list) {
+  return [...list].sort((a, b) => {
+    const da = a.birthDate ? new Date(a.birthDate).getTime() : 0;
+    const db = b.birthDate ? new Date(b.birthDate).getTime() : 0;
+    if (da && db) return db - da; // الأحدث تاريخ ازدياد (الأصغر سناً) يظهر أولاً
+    if (da) return -1;
+    if (db) return 1;
+    return (a.nameAr || "").localeCompare(b.nameAr || "");
+  });
+}
+
 // =========================================================================
-// 3. المزامنة السحابية مع Firestore (اللاعبون + الاستدعاءات + الرعاة)
+// 3. المزامنة السحابية مع Firestore (مع الترتيب حسب السن من الأصغر للأكبر)
 // =========================================================================
 onAuthStateChanged(auth, (user) => {
   setAdminState(!!user);
   renderAll();
 });
 
-onSnapshot(query(collection(db, "players"), orderBy("shirtNumber", "asc")), (snap) => {
-  playersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+onSnapshot(query(collection(db, "players")), (snap) => {
+  const raw = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  playersList = sortPlayersYoungestFirst(raw);
   renderAll();
 });
 
@@ -510,8 +534,8 @@ function getFinanceWhatsAppUrl(player) {
     .map(m => t("m" + m.charAt(0).toUpperCase() + m.slice(1)));
 
   const msg = currentLang === "ar"
-    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، معكم إدارة أكاديمية أدرار لكرة القدم. نذكركم بالواجبات الشهرية الخاصة باللاعب ${player.nameAr} (${st.effectiveMonthly} د.م/شهر). الأشهر المتبقية: ${unpaidMonths.length ? unpaidMonths.join("، ") : "لا يوجد"}. شكراً لتعاونكم ⚽`
-    : `Bonjour ${player.guardianName || ""}, Académie Adrar. Rappel cotisations de ${player.nameFr || player.nameAr} (${st.effectiveMonthly} DH/mois). Mois restants : ${unpaidMonths.length ? unpaidMonths.join(", ") : "Aucun"}. Merci ⚽`;
+    ? `السلام عليكم ${player.guardianName || "ولي الأمر"}، معكم إدارة أكاديمية أدرار لكرة القدم. نذكركم بالواجبات الشهرية الخاصة باللاعب ${player.nameAr} (${st.effectiveMonthly} د.م/شهر${st.isSibling ? " - تسعيرة الإخوة" : ""}). الأشهر المتبقية: ${unpaidMonths.length ? unpaidMonths.join("، ") : "لا يوجد"}. شكراً لتعاونكم ⚽`
+    : `Bonjour ${player.guardianName || ""}, Académie Adrar. Rappel cotisations de ${player.nameFr || player.nameAr} (${st.effectiveMonthly} DH/mois${st.isSibling ? " - Tarif fratrie" : ""}). Mois restants : ${unpaidMonths.length ? unpaidMonths.join(", ") : "Aucun"}. Merci ⚽`;
 
   return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
 }
@@ -526,7 +550,7 @@ function getMissingDocsWhatsAppUrl(player, missingArr) {
 }
 
 // =========================================================================
-// 5. وصل الأداء PDF (طباعة أو حفظ كـ PDF)
+// 5. وصل الأداء PDF (بالتفاصيل الجديدة: بذلة 150 + تأمين 100 + انخراط 50 = 300 / إخوة 250)
 // =========================================================================
 window.printPaymentReceipt = function(playerId) {
   const p = playersList.find(item => item.id === playerId);
@@ -537,7 +561,7 @@ window.printPaymentReceipt = function(playerId) {
     .map(m => t("m" + m.charAt(0).toUpperCase() + m.slice(1)))
     .join("، ");
 
-  const win = window.open("", "_blank", "width=650,height=700");
+  const win = window.open("", "_blank", "width=650,height=720");
   win.document.write(`
     <html dir="rtl" lang="ar">
     <head>
@@ -546,23 +570,23 @@ window.printPaymentReceipt = function(playerId) {
         body { font-family: 'Cairo', Arial, sans-serif; padding: 30px; color: #0f172a; }
         .box { border: 2px solid #064e3b; border-radius: 12px; padding: 24px; max-width: 550px; margin: auto; }
         h1 { color: #064e3b; margin: 0 0 6px; font-size: 22px; text-align:center; }
-        .sub { text-align:center; color:#ca8a04; font-weight:bold; margin-bottom:20px; }
+        .sub { text-align:center; color:#ca8a04; font-weight:bold; margin-bottom:18px; }
         .row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #cbd5e1; }
-        .total { font-size: 18px; font-weight: 900; color: #064e3b; margin-top: 14px; text-align:center; }
-        .sign { display:flex; justify-content:space-between; margin-top:40px; font-size:13px; }
+        .total { font-size: 18px; font-weight: 900; color: #064e3b; margin-top: 14px; text-align:center; background:#ecfdf5; padding:10px; border-radius:8px; }
+        .sign { display:flex; justify-content:space-between; margin-top:38px; font-size:13px; }
       </style>
     </head>
     <body>
       <div class="box">
         <h1>⚽ أكاديمية أدرار لكرة القدم</h1>
-        <div class="sub">وصل أداء الواجبات الشهرية والتأمين</div>
+        <div class="sub">وصل أداء الواجبات الشهرية، البذلة، التأمين والانخراط</div>
         <div class="row"><span>تاريخ الإصدار:</span><strong>${new Date().toLocaleDateString("fr-MA")}</strong></div>
         <div class="row"><span>اللاعب:</span><strong>${p.nameAr} (${p.category})</strong></div>
         <div class="row"><span>رقم الانخراط:</span><strong>${p.matricule || "-"}</strong></div>
         <div class="row"><span>ولي الأمر:</span><strong>${p.guardianName || "-"}</strong></div>
-        <div class="row"><span>الواجب الشهري (بعد التخفيض):</span><strong>${st.effectiveMonthly} د.م</strong></div>
-        <div class="row"><span>التأمين والانخراط السنوي:</span><strong>${st.payments.registrationPaid ? `خالص (${st.regFee} د.م)` : "غير خالص"}</strong></div>
-        <div class="row"><span>حزمة الألبسة (Pack Tenues):</span><strong>${st.payments.kitPaid ? `خالص (${st.kitFee} د.م)` : "غير خالص"}</strong></div>
+        <div class="row"><span>نوع التعريفة:</span><strong>${st.isSibling ? "تسعيرة الإخوة (مخفضة)" : "التعريفة العادية"}</strong></div>
+        <div class="row"><span>حزمة التسجيل (البذلة 150 + التأمين 100 + الانخراط 50):</span><strong>${st.packTotal} د.م (${st.payments.kitPaid && st.payments.registrationPaid ? "خالص ✅" : "غير مكتمل"})</strong></div>
+        <div class="row"><span>الواجب الشهري:</span><strong>${st.effectiveMonthly} د.م / شهر</strong></div>
         <div class="row"><span>الأشهر المؤداة (${st.paidMonthsCount}):</span><strong>${paidMonthsNames || "لا يوجد"}</strong></div>
         <div class="total">المجموع الإجمالي المؤدى: ${st.totalPaid} درهم</div>
         <div class="sign"><span>توقيع ولي الأمر</span><span>خاتم وتوقيع الإدارة</span></div>
@@ -868,14 +892,18 @@ async function persistPlayer(playerObj) {
 }
 
 // =========================================================================
-// 12. تدبير المالية (الواجبات + تخفيض الإخوة + التأمين + الألبسة + PDF)
+// 12. تدبير المالية (الواجبات 120/100، البذلة 150 + التأمين 100 + الانخراط 50 = 300 / الإخوة 250)
 // =========================================================================
 function getPlayerPaidStats(p) {
-  const monthlyFee = Number(p.monthlyFee ?? 100);
-  const siblingDiscount = Number(p.siblingDiscount ?? 0);
-  const effectiveMonthly = Math.max(0, monthlyFee - siblingDiscount);
-  const regFee = Number(p.registrationFee ?? 150);
-  const kitFee = Number(p.kitFee ?? 200);
+  const isSibling = Number(p.siblingDiscount || 0) > 0 || !!p.isSibling;
+  const monthlyFee = Number(p.monthlyFee ?? (isSibling ? FEE_MONTHLY_SIBLING : FEE_MONTHLY_NORMAL));
+  const siblingDiscount = isSibling ? Math.max(0, FEE_MONTHLY_NORMAL - FEE_MONTHLY_SIBLING) : Number(p.siblingDiscount || 0);
+  const effectiveMonthly = isSibling ? FEE_MONTHLY_SIBLING : monthlyFee;
+
+  const packTotal = isSibling ? FEE_PACK_SIBLING : FEE_PACK_NORMAL; // 250 للإخوة / 300 عادي
+  const regFee = isSibling ? (FEE_INSURANCE + FEE_ENROLLMENT - 50) : (FEE_INSURANCE + FEE_ENROLLMENT); // 100 أو 150
+  const kitFee = FEE_KIT; // 150 د.م
+
   const payments = p.payments || getDefaultPayments();
   const monthsObj = payments.months || {};
 
@@ -885,8 +913,20 @@ function getPlayerPaidStats(p) {
   const regPaidAmount = payments.registrationPaid ? regFee : 0;
   const kitPaidAmount = payments.kitPaid ? kitFee : 0;
   const totalPaid = (paidMonthsCount * effectiveMonthly) + regPaidAmount + kitPaidAmount;
-  return { monthlyFee, siblingDiscount, effectiveMonthly, regFee, kitFee, payments, paidMonthsCount, totalPaid };
+
+  return { isSibling, monthlyFee, siblingDiscount, effectiveMonthly, regFee, kitFee, packTotal, payments, paidMonthsCount, totalPaid };
 }
+
+window.toggleSiblingStatus = async function(playerId) {
+  if (!isAdmin) return;
+  const p = playersList.find(item => item.id === playerId);
+  if (!p) return;
+  const nowSibling = !(Number(p.siblingDiscount || 0) > 0 || !!p.isSibling);
+  p.isSibling = nowSibling;
+  p.monthlyFee = nowSibling ? FEE_MONTHLY_SIBLING : FEE_MONTHLY_NORMAL;
+  p.siblingDiscount = nowSibling ? 20 : 0;
+  await persistPlayer(p);
+};
 
 window.toggleMonthPayment = async function(playerId, monthKey) {
   if (!isAdmin) return;
@@ -916,22 +956,6 @@ window.toggleKitPayment = async function(playerId) {
   await persistPlayer(p);
 };
 
-window.updatePlayerMonthlyFee = async function(playerId, newVal) {
-  if (!isAdmin) return;
-  const p = playersList.find(item => item.id === playerId);
-  if (!p) return;
-  p.monthlyFee = Math.max(0, Number(newVal) || 0);
-  await persistPlayer(p);
-};
-
-window.updatePlayerDiscount = async function(playerId, newVal) {
-  if (!isAdmin) return;
-  const p = playersList.find(item => item.id === playerId);
-  if (!p) return;
-  p.siblingDiscount = Math.max(0, Number(newVal) || 0);
-  await persistPlayer(p);
-};
-
 function renderFinanceTable() {
   if (!isAdmin) return;
   const q = (document.getElementById("financeSearchInput")?.value || "").trim().toLowerCase();
@@ -956,6 +980,7 @@ function renderFinanceTable() {
 
   document.getElementById("financeTableBody").innerHTML = filtered.map(p => {
     const st = getPlayerPaidStats(p);
+    const age = calculateAge(p.birthDate);
     const monthsCells = MONTHS_KEYS.map(m => {
       const isPaid = !!st.payments.months[m];
       return `<td><button class="pay-chip ${isPaid ? "paid" : "unpaid"}" onclick="toggleMonthPayment('${p.id}', '${m}')">${isPaid ? "✅" : "❌"}</button></td>`;
@@ -964,11 +989,11 @@ function renderFinanceTable() {
     return `
       <tr>
         <td>${p.matricule || "-"}</td>
-        <td><strong>${getPlayerName(p)}</strong></td>
-        <td><input type="number" class="fee-mini-input" value="${st.monthlyFee}" onchange="updatePlayerMonthlyFee('${p.id}', this.value)" /></td>
-        <td><input type="number" class="fee-mini-input" value="${st.siblingDiscount}" onchange="updatePlayerDiscount('${p.id}', this.value)" /></td>
-        <td><button class="pay-chip ${st.payments.registrationPaid ? "paid" : "unpaid"}" onclick="toggleRegistrationPayment('${p.id}')">${st.payments.registrationPaid ? "✅" : "❌"}</button></td>
-        <td><button class="pay-chip ${st.payments.kitPaid ? "paid" : "unpaid"}" onclick="toggleKitPayment('${p.id}')">${st.payments.kitPaid ? "✅" : "❌"}</button></td>
+        <td><strong>${getPlayerName(p)}</strong><div style="font-size:0.72rem; color:var(--text-muted);">${age !== "" ? `${age} ${t("ageLabel")}` : ""}</div></td>
+        <td><strong>${st.effectiveMonthly} DH</strong></td>
+        <td><button class="pay-chip ${st.isSibling ? "paid" : "unpaid"}" onclick="toggleSiblingStatus('${p.id}')">${st.isSibling ? "إخوة ✅" : "عادي"}</button></td>
+        <td><button class="pay-chip ${st.payments.registrationPaid ? "paid" : "unpaid"}" onclick="toggleRegistrationPayment('${p.id}')">${st.payments.registrationPaid ? `✅ ${st.regFee}` : `❌ ${st.regFee}`}</button></td>
+        <td><button class="pay-chip ${st.payments.kitPaid ? "paid" : "unpaid"}" onclick="toggleKitPayment('${p.id}')">${st.payments.kitPaid ? `✅ ${st.kitFee}` : `❌ ${st.kitFee}`}</button></td>
         ${monthsCells}
         <td><span class="rate-pill">${st.totalPaid} DH</span></td>
         <td style="display:flex; gap:5px; justify-content:center;">
@@ -981,7 +1006,7 @@ function renderFinanceTable() {
 }
 
 // =========================================================================
-// 13. استيراد وتصدير Excel (.xlsx)
+// 13. استيراد وتصدير Excel (.xlsx) بالتعريفات الجديدة
 // =========================================================================
 function formatExcelDate(val) {
   if (!val) return "";
@@ -1051,10 +1076,11 @@ window.importFromExcel = function(event) {
           licence: idxLic >= 0 ? String(row[idxLic]).replace(/\.0$/, "").trim() : "",
           medicalCert: false,
           dna: { tech: 70, tac: 68, phy: 72, men: 75 },
-          monthlyFee: 100,
+          isSibling: false,
+          monthlyFee: FEE_MONTHLY_NORMAL,
           siblingDiscount: 0,
-          registrationFee: 150,
-          kitFee: 200,
+          registrationFee: FEE_INSURANCE + FEE_ENROLLMENT,
+          kitFee: FEE_KIT,
           payments: getDefaultPayments(),
           photo: "",
           sessionsTotal: 1,
@@ -1093,10 +1119,11 @@ window.exportToExcelFinance = function() {
     const st = getPlayerPaidStats(p), m = st.payments.months;
     return {
       "N°": i + 1, "Matricule": p.matricule || "", "Joueur": p.nameFr || p.nameAr || "",
-      "Mensualité (DH)": st.monthlyFee, "Remise Fratrie (DH)": st.siblingDiscount,
-      "Net Mensuel (DH)": st.effectiveMonthly,
-      "Assurance": st.payments.registrationPaid ? `Payé (${st.regFee})` : "Impayé",
-      "Pack Tenues": st.payments.kitPaid ? `Payé (${st.kitFee})` : "Impayé",
+      "Âge": calculateAge(p.birthDate),
+      "Tarif": st.isSibling ? "Fratrie (250 / 100)" : "Normal (300 / 120)",
+      "Mensualité (DH)": st.effectiveMonthly,
+      "Assurance+Inscription": st.payments.registrationPaid ? `Payé (${st.regFee})` : "Impayé",
+      "Tenue (150 DH)": st.payments.kitPaid ? `Payé (${st.kitFee})` : "Impayé",
       "Sep": m.sep ? "Payé" : "Impayé", "Oct": m.oct ? "Payé" : "Impayé", "Nov": m.nov ? "Payé" : "Impayé",
       "Déc": m.dec ? "Payé" : "Impayé", "Jan": m.jan ? "Payé" : "Impayé", "Fév": m.feb ? "Payé" : "Impayé",
       "Mar": m.mar ? "Payé" : "Impayé", "Avr": m.apr ? "Payé" : "Impayé", "Mai": m.may ? "Payé" : "Impayé", "Juin": m.jun ? "Payé" : "Impayé",
@@ -1114,6 +1141,7 @@ window.exportToExcelStats = function() {
     const c = p.career || {};
     return {
       "N°": i + 1, "Matricule": p.matricule || "", "Joueur": p.nameFr || p.nameAr || "",
+      "Âge": calculateAge(p.birthDate),
       "Catégorie": p.category || "", "Poste": getPosFull(p.positionCode),
       "Titulaire": c.starts || 0, "Remplaçant": c.subs || 0, "Buts": c.goals || 0, "Passes D.": c.assists || 0,
       "Assiduité": getAttendancePct(p) + "%", "Note (/10)": getAverageRating(p.matchRatings)
@@ -1182,7 +1210,7 @@ window.renderPlayers = function() {
   const filtered = playersList.filter(p => (cat === "ALL" || p.category === cat) && (!q || (p.nameAr && p.nameAr.toLowerCase().includes(q)) || (p.nameFr && p.nameFr.toLowerCase().includes(q)) || (p.matricule && p.matricule.toLowerCase().includes(q)) || String(p.shirtNumber) === q));
 
   document.getElementById("playersCardsGrid").innerHTML = filtered.map(p => {
-    const avg = getAverageRating(p.matchRatings), totalMatches = (p.career?.starts || 0) + (p.career?.subs || 0), attPct = getAttendancePct(p);
+    const avg = getAverageRating(p.matchRatings), totalMatches = (p.career?.starts || 0) + (p.career?.subs || 0), attPct = getAttendancePct(p), age = calculateAge(p.birthDate);
     const attrs = p.positionCode === "GK"
       ? `<div class="fc-attr-row"><span class="fc-attr-val">${totalMatches}</span><span class="fc-attr-lbl">${t("attrMatches")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.cleanSheets || 0}</span><span class="fc-attr-lbl">${t("attrCS")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.penaltiesSaved || 0}</span><span class="fc-attr-lbl">${t("attrPenSaved")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${attPct}%</span><span class="fc-attr-lbl">${t("attrAtt")}</span></div>`
       : `<div class="fc-attr-row"><span class="fc-attr-val">${totalMatches}</span><span class="fc-attr-lbl">${t("attrMatches")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.goals || 0}</span><span class="fc-attr-lbl">${t("attrGoals")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.assists || 0}</span><span class="fc-attr-lbl">${t("attrAssists")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${attPct}%</span><span class="fc-attr-lbl">${t("attrAtt")}</span></div>`;
@@ -1190,7 +1218,7 @@ window.renderPlayers = function() {
     return `
       <article class="fc-player-card">
         <div class="fc-card-upper">
-          <div class="fc-ovr-col"><span class="fc-ovr-num">${avg}</span><span class="fc-pos-tag">${getPosShort(p.positionCode)}</span><span class="fc-cat-tag">${p.category}</span></div>
+          <div class="fc-ovr-col"><span class="fc-ovr-num">${avg}</span><span class="fc-pos-tag">${getPosShort(p.positionCode)}</span><span class="fc-cat-tag">${p.category} ${age !== "" ? `• ${age} ${t("ageLabel")}` : ""}</span></div>
           <div class="fc-avatar-wrap"><img class="fc-avatar" src="${p.photo || defaultAvatar}" alt="${getPlayerName(p)}" /><span class="fc-shirt-badge">#${p.shirtNumber}</span></div>
         </div>
         <div class="fc-player-title"><h3>${getPlayerName(p)}</h3>${p.matricule ? `<div class="fc-matricule-sub">ID: ${p.matricule}</div>` : ""}</div>
@@ -1227,8 +1255,8 @@ window.saveTrainingSession = async function() {
 
 function renderCareerTable() {
   document.getElementById("careerTableBody").innerHTML = playersList.map(p => {
-    const c = p.career || {};
-    return `<tr><td>${p.matricule || "-"}</td><td><strong>${getPlayerName(p)}</strong></td><td>${p.category}</td><td>${getPosFull(p.positionCode)}</td><td>${c.starts || 0}</td><td>${c.subs || 0}</td><td><strong>${c.goals || 0}</strong></td><td>${c.assists || 0}</td><td>${c.penaltiesScored || 0}/${c.penaltiesMissed || 0}</td><td>${p.positionCode === "GK" ? (c.cleanSheets || 0) : "-"}</td><td><span class="rate-pill">${getAverageRating(p.matchRatings)}</span></td></tr>`;
+    const c = p.career || {}, age = calculateAge(p.birthDate);
+    return `<tr><td>${p.matricule || "-"}</td><td><strong>${getPlayerName(p)}</strong><div style="font-size:0.72rem; color:var(--text-muted);">${age !== "" ? `${age} ${t("ageLabel")}` : ""}</div></td><td>${p.category}</td><td>${getPosFull(p.positionCode)}</td><td>${c.starts || 0}</td><td>${c.subs || 0}</td><td><strong>${c.goals || 0}</strong></td><td>${c.assists || 0}</td><td>${c.penaltiesScored || 0}/${c.penaltiesMissed || 0}</td><td>${p.positionCode === "GK" ? (c.cleanSheets || 0) : "-"}</td><td><span class="rate-pill">${getAverageRating(p.matchRatings)}</span></td></tr>`;
   }).join("");
 }
 
@@ -1276,13 +1304,16 @@ window.handleMatchSubmit = async function(e) {
 };
 
 // =========================================================================
-// 15. إضافة وتعديل وحذف اللاعب
+// 15. إضافة وتعديل وحذف اللاعب بالتعريفات الجديدة
 // =========================================================================
 window.handleSavePlayerProfile = async function(e) {
   e.preventDefault();
   if (!isAdmin) return;
   const editId = document.getElementById("editPlayerId").value;
   const existing = editId ? playersList.find(item => item.id === editId) : null;
+  const sibDisc = Number(document.getElementById("newSiblingDiscount").value) || 0;
+  const isSib = sibDisc > 0;
+
   await persistPlayer({
     id: existing ? existing.id : "ADR-" + Date.now().toString().slice(-6),
     matricule: document.getElementById("newMatricule").value.trim(),
@@ -1305,10 +1336,11 @@ window.handleSavePlayerProfile = async function(e) {
       phy: Number(document.getElementById("newDnaPhy").value) || 72,
       men: Number(document.getElementById("newDnaMen").value) || 75
     },
-    monthlyFee: Number(document.getElementById("newMonthlyFee").value) || 100,
-    siblingDiscount: Number(document.getElementById("newSiblingDiscount").value) || 0,
-    registrationFee: Number(document.getElementById("newRegFee").value) || 150,
-    kitFee: Number(document.getElementById("newKitFee").value) || 200,
+    isSibling: isSib,
+    monthlyFee: isSib ? FEE_MONTHLY_SIBLING : (Number(document.getElementById("newMonthlyFee").value) || FEE_MONTHLY_NORMAL),
+    siblingDiscount: sibDisc,
+    registrationFee: Number(document.getElementById("newRegFee").value) || (FEE_INSURANCE + FEE_ENROLLMENT),
+    kitFee: Number(document.getElementById("newKitFee").value) || FEE_KIT,
     payments: existing?.payments || getDefaultPayments(),
     photo: compressedPhotoBase64 || (existing ? existing.photo : ""),
     sessionsTotal: existing ? existing.sessionsTotal : 1,
@@ -1344,10 +1376,10 @@ window.editPlayerProfile = function(id) {
   document.getElementById("newDnaTac").value = p.dna?.tac ?? 68;
   document.getElementById("newDnaPhy").value = p.dna?.phy ?? 72;
   document.getElementById("newDnaMen").value = p.dna?.men ?? 75;
-  document.getElementById("newMonthlyFee").value = p.monthlyFee ?? 100;
-  document.getElementById("newSiblingDiscount").value = p.siblingDiscount ?? 0;
-  document.getElementById("newRegFee").value = p.registrationFee ?? 150;
-  document.getElementById("newKitFee").value = p.kitFee ?? 200;
+  document.getElementById("newMonthlyFee").value = p.monthlyFee ?? FEE_MONTHLY_NORMAL;
+  document.getElementById("newSiblingDiscount").value = p.siblingDiscount ?? (p.isSibling ? 20 : 0);
+  document.getElementById("newRegFee").value = p.registrationFee ?? (FEE_INSURANCE + FEE_ENROLLMENT);
+  document.getElementById("newKitFee").value = p.kitFee ?? FEE_KIT;
   if (p.photo) { document.getElementById("photoPreviewImg").src = p.photo; document.getElementById("photoPreviewWrap").style.display = "block"; }
   document.getElementById("saveProfileBtn").textContent = t("updatePlayerBtn");
   document.getElementById("cancelEditBtn").style.display = "block";
