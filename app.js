@@ -18,6 +18,9 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
+// رابط كروب الواتساب الرسمي للأكاديمية
+const WHATSAPP_GROUP_URL = "https://chat.whatsapp.com/G9yDSJ4IgX6BSIYGSNC3ks?s=sh&p=i&iam=2";
+
 const MONTHS_KEYS = ["sep", "oct", "nov", "dec", "jan", "feb", "mar", "apr", "may", "jun"];
 
 // =========================================================================
@@ -495,6 +498,7 @@ function setAdminState(adminStatus) {
   document.getElementById("navManageBtn").style.display = isAdmin ? "flex" : "none";
   document.getElementById("adminTrainingControls").style.display = isAdmin ? "block" : "none";
   document.getElementById("convocationAdminBox").style.display = isAdmin ? "block" : "none";
+  document.getElementById("waBroadcastBox").style.display = isAdmin ? "block" : "none";
   document.getElementById("authLoggedOutView").style.display = isAdmin ? "none" : "block";
   document.getElementById("authLoggedInView").style.display = isAdmin ? "block" : "none";
 
@@ -519,7 +523,63 @@ window.handleAdminLogout = async function() {
 };
 
 // =========================================================================
-// 4. روابط واتساب الذكية
+// 4. إعلانات كروب الواتساب الموحدة (تداريب / إقصائيات العصبة / بلاطو / رحلة)
+// =========================================================================
+window.sendEventToWhatsAppGroup = async function() {
+  const type = document.getElementById("waEventType")?.value || "training";
+  const category = document.getElementById("waEventCategory")?.value || "جميع الفئات";
+  const dateVal = document.getElementById("waEventDate")?.value || new Date().toISOString().split("T")[0];
+  const timeVal = document.getElementById("waEventTime")?.value || "10:00";
+  const placeVal = document.getElementById("waEventPlace")?.value.trim() || "سيتم التحديد لاحقاً";
+  const noteVal = document.getElementById("waEventNote")?.value.trim();
+
+  const headers = {
+    training: "⚽ *إعلان عن حصة تدريبية*",
+    league_match: "🏆 *استدعاء لمباراة إقصائيات العصبة*",
+    plateau: "🎪 *إعلان عن مشاركة في بلاطو (Plateau)*",
+    trip: "🚌 *إعلان عن رحلة / خرجة رياضية*"
+  };
+
+  const title = headers[type] || headers.training;
+
+  let msg = `🌟 *أكاديمية أدرار لكرة القدم التوامة* 🌟\n\n`;
+  msg += `${title}\n`;
+  msg += `👥 الفئة المعنية: *${category}*\n`;
+  msg += `📅 التاريخ: *${dateVal}*\n`;
+  msg += `⏰ التوقيت: *${timeVal}*\n`;
+  msg += `📍 المكان/الوجهة: *${placeVal}*\n`;
+
+  if (noteVal) {
+    msg += `📝 ملاحظة: *${noteVal}*\n`;
+  }
+
+  msg += `\n`;
+  if (type === "league_match") {
+    msg += `المرجو من اللاعبين المستدعين الحضور في الوقت المحدد بالبذلة الرسمية كاملة. بالتوفيق للأبطال! 💪⚽`;
+  } else if (type === "plateau") {
+    msg += `المرجو الحضور بالبذلة الكاملة وقارورة الماء واحترام توقيت التجمع. بالتوفيق للجميع! 💪`;
+  } else if (type === "trip") {
+    msg += `المرجو الالتزام بتوقيت الانطلاق وتوجيهات المؤطرين. رحلة ممتعة وموفقة للجميع! 🚌✨`;
+  } else {
+    msg += `المرجو الحضور في الوقت المحدد بالبذلة الرياضية وقارورة الماء. بالتوفيق للجميع! 💪`;
+  }
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(msg);
+      alert("✅ تم نسخ الإعلان بنجاح!\nسيتم الآن فتح كروب الواتساب، قم فقط بـ (لصق / Coller) ثم إرسال.");
+    } else {
+      prompt("انسخ الإعلان التالي وأرسله في الكروب:", msg);
+    }
+  } catch (err) {
+    prompt("انسخ الإعلان التالي وأرسله في الكروب:", msg);
+  }
+
+  window.open(WHATSAPP_GROUP_URL, "_blank", "noopener");
+};
+
+// =========================================================================
+// 5. روابط واتساب الذكية
 // =========================================================================
 function buildWhatsAppNumber(rawPhone) {
   if (!rawPhone) return "";
@@ -554,7 +614,7 @@ function getMissingDocsWhatsAppUrl(player, missingArr) {
 }
 
 // =========================================================================
-// 5. وصل الأداء PDF (مع لوجو الأكاديمية والاسم الرسمي)
+// 6. وصل الأداء PDF (مع لوجو الأكاديمية والاسم الرسمي)
 // =========================================================================
 window.printPaymentReceipt = function(playerId) {
   const p = playersList.find(item => item.id === playerId);
@@ -610,7 +670,7 @@ window.printPaymentReceipt = function(playerId) {
 };
 
 // =========================================================================
-// 6. إشعارات وثائق العصبة الناقصة (عقد الازدياد، شهادة طبية، الاتفاقية/الالتزام، ب ت و لولي الأمر، ج 6)
+// 7. إشعارات وثائق العصبة الناقصة (عقد الازدياد، شهادة طبية، الاتفاقية/الالتزام، ب ت و لولي الأمر، ج 6)
 // =========================================================================
 function getMissingDocs(p) {
   const missing = [];
@@ -663,7 +723,7 @@ function renderMissingDocsAlerts() {
 }
 
 // =========================================================================
-// 7. استدعاءات المباريات + GPS + التنقل المشترك
+// 8. استدعاءات المباريات + GPS + التنقل المشترك
 // =========================================================================
 window.handleSaveConvocation = async function(e) {
   e.preventDefault();
@@ -732,7 +792,7 @@ function renderConvocations() {
 }
 
 // =========================================================================
-// 8. ركن الرعاة المحليين (Sponsors)
+// 9. ركن الرعاة المحليين (Sponsors)
 // =========================================================================
 window.handleAddSponsor = async function(e) {
   e.preventDefault();
@@ -782,7 +842,7 @@ function renderSponsors() {
 }
 
 // =========================================================================
-// 9. رادار تطور اللاعب (Player DNA SVG)
+// 10. رادار تطور اللاعب (Player DNA SVG)
 // =========================================================================
 function buildPlayerDnaSvg(dna) {
   const tech = Number(dna?.tech ?? 70);
@@ -814,7 +874,7 @@ function buildPlayerDnaSvg(dna) {
 }
 
 // =========================================================================
-// 10. اللوحة التكتيكية التفاعلية
+// 11. اللوحة التكتيكية التفاعلية
 // =========================================================================
 window.renderTacticalPitch = function() {
   const formationKey = document.getElementById("tacticsFormation")?.value || "4-3-3";
@@ -865,7 +925,7 @@ window.clearTacticalLineup = function() {
 window.closeTacticsModal = () => document.getElementById("tacticsModal").classList.remove("open");
 
 // =========================================================================
-// 11. حساب السن وتحديد الفئات السنية وضغط الصور
+// 12. حساب السن وتحديد الفئات السنية وضغط الصور
 // =========================================================================
 function calculateAge(birthDateStr) {
   if (!birthDateStr) return "";
@@ -919,7 +979,7 @@ async function persistPlayer(playerObj) {
 }
 
 // =========================================================================
-// 12. تدبير المالية
+// 13. تدبير المالية
 // =========================================================================
 function getPlayerPaidStats(p) {
   const isSibling = Number(p.siblingDiscount || 0) > 0 || !!p.isSibling;
@@ -1033,7 +1093,7 @@ function renderFinanceTable() {
 }
 
 // =========================================================================
-// 13. استيراد وتصدير Excel (.xlsx)
+// 14. استيراد وتصدير Excel (.xlsx)
 // =========================================================================
 function formatExcelDate(val) {
   if (!val) return "";
@@ -1184,7 +1244,7 @@ window.exportToExcelStats = function() {
 };
 
 // =========================================================================
-// 14. الحسابات وعرض الواجهات
+// 15. الحسابات وعرض الواجهات
 // =========================================================================
 const t = (key) => i18n[currentLang][key] || key;
 const getPlayerName = (p) => currentLang === "ar" ? p.nameAr : (p.nameFr || p.nameAr);
@@ -1335,7 +1395,7 @@ window.handleMatchSubmit = async function(e) {
 };
 
 // =========================================================================
-// 15. إضافة وتعديل وحذف اللاعب (مع الاتفاقية/الالتزام و ج 6)
+// 16. إضافة وتعديل وحذف اللاعب (مع الاتفاقية/الالتزام و ج 6)
 // =========================================================================
 window.handleSavePlayerProfile = async function(e) {
   e.preventDefault();
@@ -1437,7 +1497,7 @@ window.deletePlayerProfile = async function(id) {
 };
 
 // =========================================================================
-// 16. النوافذ والتنقل واللغة
+// 17. النوافذ والتنقل واللغة
 // =========================================================================
 window.openPlayerModal = function(id) {
   const p = playersList.find(item => item.id === id);
