@@ -102,6 +102,11 @@ let liveMatchData = {
   events: []
 };
 
+// متغيرات الأرشيف الرقمي (سكان البطاقة الوطنية وعقد الازدياد)
+let compressedPhotoBase64 = "";
+let compressedCinScanBase64 = "";
+let compressedBirthActScanBase64 = "";
+
 // =========================================================================
 // 2. قاموس الترجمة الكامل (العربية / الفرنسية)
 // =========================================================================
@@ -462,7 +467,6 @@ const i18n = {
 
 let currentLang = localStorage.getItem("adrar_lang") || "ar";
 let isAdmin = false;
-let compressedPhotoBase64 = "";
 
 const defaultAvatar = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' fill='%230f172a'/><circle cx='60' cy='44' r='22' fill='%23eab308'/><path d='M24 108c0-20 16-34 36-34s36 14 36 34' fill='%2310b981'/></svg>";
 
@@ -565,7 +569,7 @@ window.handleAdminLogout = async function() {
 };
 
 // =========================================================================
-// 4. طاولة التحكم المباشرة (Live Match Control) + مولّد الأفيش + ألبوم الصور
+// 4. طاولة التحكم المباشرة + مولّد الأفيش + ألبوم الصور
 // =========================================================================
 function renderLiveMatch() {
   const oppEl = document.getElementById("liveOpponentName");
@@ -1102,7 +1106,7 @@ window.clearTacticalLineup = function() {
 window.closeTacticsModal = () => document.getElementById("tacticsModal").classList.remove("open");
 
 // =========================================================================
-// 13. حساب السن وتحديد الفئات السنية الرسمية (حسب سنة الازدياد) وضغط الصور
+// 13. حساب السن، الفئات السنية، ضغط الصور والأرشيف الرقمي
 // =========================================================================
 function calculateAge(birthDateStr) {
   if (!birthDateStr) return "";
@@ -1156,6 +1160,58 @@ window.previewPlayerPhoto = function(event) {
   };
   reader.readAsDataURL(file);
 };
+
+// ضغط وحفظ صور الأرشيف الرقمي (البطاقة الوطنية للأب وعقد الازدياد)
+window.previewArchiveDoc = function(event, docType) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const maxDim = 900;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      if (docType === "cin") {
+        compressedCinScanBase64 = dataUrl;
+        document.getElementById("cinScanPreviewImg").src = dataUrl;
+        document.getElementById("cinScanPreviewWrap").style.display = "block";
+      } else if (docType === "birthAct") {
+        compressedBirthActScanBase64 = dataUrl;
+        document.getElementById("birthActScanPreviewImg").src = dataUrl;
+        document.getElementById("birthActScanPreviewWrap").style.display = "block";
+      }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+window.openArchiveViewer = function(playerId, docType) {
+  const p = playersList.find(item => item.id === playerId);
+  if (!p) return;
+  const src = docType === "cin" ? p.cinScan : p.birthActScan;
+  if (!src) return;
+  const title = docType === "cin"
+    ? `🪪 البطاقة الوطنية للأب - ${p.nameAr}`
+    : `📄 عقد الازدياد - ${p.nameAr}`;
+  document.getElementById("archiveViewerTitle").textContent = title;
+  document.getElementById("archiveViewerImg").src = src;
+  const dl = document.getElementById("archiveDownloadLink");
+  dl.href = src;
+  dl.download = `${p.nameFr || p.nameAr}_${docType}.jpg`;
+  document.getElementById("archiveViewerModal").classList.add("open");
+};
+
+window.closeArchiveViewer = () => document.getElementById("archiveViewerModal").classList.remove("open");
 
 async function persistPlayer(playerObj) {
   await setDoc(doc(db, "players", playerObj.id), playerObj);
@@ -1347,6 +1403,8 @@ window.importFromExcel = function(event) {
           medicalCert: false,
           commitment: false,
           docJ6: false,
+          cinScan: "",
+          birthActScan: "",
           dna: { tech: 70, tac: 68, phy: 72, men: 75 },
           isSibling: false,
           monthlyFee: FEE_MONTHLY_NORMAL,
@@ -1380,7 +1438,9 @@ window.exportToExcelAdmin = function() {
     "Acte de naissance": p.birthAct || "Manquant", "N° Licence": p.licence || "", "CIN Tuteur": p.guardianCin || "Manquant",
     "Certificat Médical": p.medicalCert ? "Fourni" : "Manquant",
     "Engagement / Convention": p.commitment ? "Fourni" : "Manquant",
-    "J6": p.docJ6 ? "Fourni" : "Manquant"
+    "J6": p.docJ6 ? "Fourni" : "Manquant",
+    "Scan CIN": p.cinScan ? "Oui" : "Non",
+    "Scan Acte": p.birthActScan ? "Oui" : "Non"
   }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "ADMIN");
@@ -1500,7 +1560,7 @@ window.renderPlayers = function() {
         <div class="fc-attributes">${attrs}</div>
         <div class="fc-card-actions">
           <button class="fc-card-btn" onclick="openPlayerModal('${p.id}')">${t("detailsBtn")}</button>
-          ${isAdmin ? `<button class="fc-edit-mini-btn" onclick="editPlayerProfile('${p.id}')">✏️</button>` : ""}
+          ${isAdmin ? `<button class="fc-edit-mini-btn" onclick="editPlayerProfile('${p.id}')" title="تعديل / الأرشيف">📁</button>` : ""}
         </div>
       </article>
     `;
@@ -1579,7 +1639,7 @@ window.handleMatchSubmit = async function(e) {
 };
 
 // =========================================================================
-// 17. إضافة وتعديل وحذف اللاعب
+// 17. إضافة وتعديل وحذف اللاعب (مع الأرشيف الرقمي)
 // =========================================================================
 window.handleSavePlayerProfile = async function(e) {
   e.preventDefault();
@@ -1607,6 +1667,8 @@ window.handleSavePlayerProfile = async function(e) {
     medicalCert: document.getElementById("newMedicalCert").value === "1",
     commitment: document.getElementById("newCommitment").value === "1",
     docJ6: document.getElementById("newDocJ6").value === "1",
+    cinScan: compressedCinScanBase64 || (existing?.cinScan || ""),
+    birthActScan: compressedBirthActScanBase64 || (existing?.birthActScan || ""),
     dna: {
       tech: Number(document.getElementById("newDnaTech").value) || 70,
       tac: Number(document.getElementById("newDnaTac").value) || 68,
@@ -1626,7 +1688,7 @@ window.handleSavePlayerProfile = async function(e) {
     matchRatings: existing ? existing.matchRatings : []
   });
   resetPlayerForm();
-  alert(currentLang === "ar" ? "تم حفظ ونشر ملف اللاعب بنجاح." : "Dossier enregistré.");
+  alert(currentLang === "ar" ? "تم حفظ ونشر ملف اللاعب والأرشيف بنجاح." : "Dossier enregistré.");
   switchTab("dashboard", document.querySelectorAll(".fc-nav-btn")[0]);
 };
 
@@ -1660,6 +1722,11 @@ window.editPlayerProfile = function(id) {
   document.getElementById("newRegFee").value = p.registrationFee ?? (FEE_INSURANCE + FEE_ENROLLMENT);
   document.getElementById("newKitFee").value = p.kitFee ?? FEE_KIT;
   if (p.photo) { document.getElementById("photoPreviewImg").src = p.photo; document.getElementById("photoPreviewWrap").style.display = "block"; }
+  else { document.getElementById("photoPreviewWrap").style.display = "none"; }
+  if (p.cinScan) { document.getElementById("cinScanPreviewImg").src = p.cinScan; document.getElementById("cinScanPreviewWrap").style.display = "block"; }
+  else { document.getElementById("cinScanPreviewWrap").style.display = "none"; }
+  if (p.birthActScan) { document.getElementById("birthActScanPreviewImg").src = p.birthActScan; document.getElementById("birthActScanPreviewWrap").style.display = "block"; }
+  else { document.getElementById("birthActScanPreviewWrap").style.display = "none"; }
   document.getElementById("saveProfileBtn").textContent = t("updatePlayerBtn");
   document.getElementById("cancelEditBtn").style.display = "block";
   switchTab("manage", document.getElementById("navManageBtn"));
@@ -1669,7 +1736,11 @@ window.resetPlayerForm = function() {
   document.getElementById("editPlayerId").value = "";
   document.getElementById("playerAdminForm").reset();
   compressedPhotoBase64 = "";
+  compressedCinScanBase64 = "";
+  compressedBirthActScanBase64 = "";
   document.getElementById("photoPreviewWrap").style.display = "none";
+  document.getElementById("cinScanPreviewWrap").style.display = "none";
+  document.getElementById("birthActScanPreviewWrap").style.display = "none";
   document.getElementById("saveProfileBtn").textContent = t("addPlayerBtn");
   document.getElementById("cancelEditBtn").style.display = "none";
 };
@@ -1681,13 +1752,27 @@ window.deletePlayerProfile = async function(id) {
 };
 
 // =========================================================================
-// 18. النوافذ والتنقل واللغة
+// 18. النوافذ والتنقل واللغة (مع قسم الأرشيف داخل بطاقة اللاعب)
 // =========================================================================
 window.openPlayerModal = function(id) {
   const p = playersList.find(item => item.id === id);
   if (!p) return;
   const c = p.career || {}, age = calculateAge(p.birthDate), fin = getPlayerPaidStats(p);
   const missing = getMissingDocs(p);
+
+  const archiveSectionHtml = isAdmin ? `
+    <div style="margin-top:10px; padding:10px; border-radius:10px; background:rgba(15,23,42,0.7); border:1px solid rgba(234,179,8,0.35);">
+      <div style="font-size:0.85rem; font-weight:800; color:#fef08a; margin-bottom:8px;">📁 الأرشيف الرقمي للوثائق (سكان)</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        ${p.cinScan
+          ? `<button class="fc-secondary-btn" style="flex:1; padding:8px; font-size:0.82rem;" onclick="openArchiveViewer('${p.id}', 'cin')">🪪 عرض البطاقة الوطنية</button>`
+          : `<button class="fc-secondary-btn" style="flex:1; padding:8px; font-size:0.82rem; opacity:0.65;" onclick="closeModal(); editPlayerProfile('${p.id}')">🪪 + إضافة CIN</button>`}
+        ${p.birthActScan
+          ? `<button class="fc-secondary-btn" style="flex:1; padding:8px; font-size:0.82rem;" onclick="openArchiveViewer('${p.id}', 'birthAct')">📄 عرض عقد الازدياد</button>`
+          : `<button class="fc-secondary-btn" style="flex:1; padding:8px; font-size:0.82rem; opacity:0.65;" onclick="closeModal(); editPlayerProfile('${p.id}')">📄 + إضافة العقد</button>`}
+      </div>
+    </div>
+  ` : "";
 
   const adminBox = isAdmin ? `
     <div class="admin-only-box">
@@ -1698,6 +1783,7 @@ window.openPlayerModal = function(id) {
       <div class="modal-stat-row"><span>${t("guardianCinLabel")}:</span><strong>${p.guardianCin || "-"}</strong></div>
       <div class="modal-stat-row"><span>${t("phoneLabel")}:</span><strong dir="ltr">${p.phone || "-"}</strong></div>
       <div class="modal-stat-row"><span>${t("thTotalPaid")}:</span><strong>${fin.totalPaid} DH</strong></div>
+      ${archiveSectionHtml}
       ${missing.length ? `<div style="margin-top:8px; padding:8px; border-radius:8px; background:rgba(239,68,68,0.12); color:#fca5a5; font-size:0.78rem;">⚠️ وثائق العصبة الناقصة: <strong>${missing.join(" • ")}</strong></div>` : `<div style="margin-top:8px; padding:6px; border-radius:8px; background:rgba(16,185,129,0.12); color:#6ee7b7; font-size:0.78rem;">✅ ملف العصبة مكتمل</div>`}
       <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
         <button class="fc-primary-btn" style="padding:8px; flex:1;" onclick="closeModal(); editPlayerProfile('${p.id}')">${t("updatePlayerBtn")}</button>
