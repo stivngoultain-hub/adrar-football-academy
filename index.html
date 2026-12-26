@@ -40,6 +40,10 @@
         <span>🏆</span>
         <span data-i18n="navDashboard">لوحة القيادة</span>
       </button>
+      <button class="fc-nav-btn" onclick="switchTab('live', this)">
+        <span>🔴</span>
+        <span>المباشر والأفيش</span>
+      </button>
       <button class="fc-nav-btn" onclick="switchTab('tactics', this)">
         <span>🧩</span>
         <span data-i18n="navTactics">التكتيك</span>
@@ -70,7 +74,7 @@
       </button>
     </nav>
 
-    <!-- 1. لوحة القيادة وبطاقات FC 25 + ركن الرعاة -->
+    <!-- 1. لوحة القيادة وبطاقات اللاعبين + ركن الرعاة -->
     <section id="tab-dashboard" class="fc-section active">
       <div class="kpi-row" id="kpiRow"></div>
 
@@ -101,7 +105,91 @@
       </div>
     </section>
 
-    <!-- 2. اللوحة التكتيكية التفاعلية -->
+    <!-- 2. طاولة التحكم المباشرة + مولد الأفيشات + ألبوم صور المباراة -->
+    <section id="tab-live" class="fc-section">
+      <div class="fc-panel" style="border:1px solid #10b981;">
+        <div class="fc-panel-head">
+          <h2>🔴 طاولة التحكم المباشرة (Live Match Control)</h2>
+          <p>تحديث فوري للنتيجة والأحداث يظهر مباشرة لجميع الأولياء واللاعبين.</p>
+        </div>
+        <div id="liveScoreDisplay" style="text-align:center; padding:16px; background:#0b1222; border-radius:16px; margin-bottom:14px; border:1px solid rgba(234,179,8,0.4);">
+          <div style="font-size:0.9rem; color:#34d399; font-weight:800;" id="liveMatchStatus">قبل المباراة</div>
+          <div style="font-size:2.2rem; font-weight:900; color:#fef08a; margin:8px 0;">
+            أدرار <span id="liveScoreHome">0</span> - <span id="liveScoreAway">0</span> <span id="liveOpponentName">الخصم</span>
+          </div>
+          <div id="liveEventsList" style="font-size:0.88rem; color:#cbd5e1; margin-top:8px;"></div>
+        </div>
+
+        <div id="adminLiveControls" style="display:none;">
+          <div class="grid-2">
+            <input type="text" id="liveOppInput" class="fc-input" placeholder="اسم الفريق الخصم" />
+            <select id="liveStatusInput" class="fc-select" onchange="updateLiveMatch()">
+              <option value="قبل المباراة">قبل المباراة</option>
+              <option value="الشوط الأول">الشوط الأول</option>
+              <option value="استراحة ما بين الشوطين">استراحة</option>
+              <option value="الشوط الثاني">الشوط الثاني</option>
+              <option value="نهاية المباراة">نهاية المباراة</option>
+            </select>
+          </div>
+          <div class="grid-3" style="margin-top:10px;">
+            <button type="button" class="fc-primary-btn" onclick="changeLiveScore('home', 1)">⚽ +1 أدرار</button>
+            <button type="button" class="fc-secondary-btn" onclick="changeLiveScore('away', 1)">⚽ +1 الخصم</button>
+            <button type="button" class="fc-gold-btn" onclick="addLiveEvent()">📝 + حدث (هدف/بطاقة)</button>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <button type="button" class="fc-secondary-btn" onclick="printMatchReportPdf()">🧾 تصدير تقرير المباراة PDF</button>
+            <button type="button" class="fc-danger-btn" onclick="resetLiveMatch()">🔄 تصفير المباراة</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- مولد أفيش يوم المباراة والنتيجة النهائية -->
+      <div class="fc-panel">
+        <div class="fc-panel-head">
+          <h2>🎨 مولّد أفيش يوم المباراة / النتيجة النهائية</h2>
+          <p>اختر التفاصيل وحمّل صورة احترافية جاهزة للنشر في فيسبوك وإنستغرام.</p>
+        </div>
+        <div class="grid-2">
+          <div class="form-block">
+            <label>نوع الأفيش</label>
+            <select id="posterType" class="fc-select">
+              <option value="matchday">🔥 أفيش يوم المباراة (Matchday)</option>
+              <option value="fulltime">🏆 أفيش النتيجة النهائية (Full Time)</option>
+            </select>
+          </div>
+          <div class="form-block">
+            <label>الفريق الخصم</label>
+            <input type="text" id="posterOpponent" class="fc-input" placeholder="مثال: أمل آيت أورير" />
+          </div>
+        </div>
+        <div class="grid-3">
+          <input type="text" id="posterDate" class="fc-input" placeholder="التاريخ والتوقيت" value="الأحد • 10:00" />
+          <input type="text" id="posterPlace" class="fc-input" placeholder="الملعب" value="الملعب البلدي التوامة" />
+          <input type="text" id="posterScore" class="fc-input" placeholder="النتيجة (مثال: 3 - 1)" value="0 - 0" />
+        </div>
+        <div style="text-align:center; margin:14px 0;">
+          <canvas id="matchPosterCanvas" width="1080" height="1080" style="width:100%; max-width:340px; border-radius:16px; border:2px solid #eab308;"></canvas>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="fc-primary-btn" onclick="generateMatchPoster()">🎨 توليد / تحديث الأفيش</button>
+          <button type="button" class="fc-gold-btn" onclick="downloadMatchPoster()">⬇️ تحميل الصورة (PNG)</button>
+        </div>
+      </div>
+
+      <!-- ألبوم صور المباراة -->
+      <div class="fc-panel">
+        <div class="fc-panel-head">
+          <h2>📸 ألبوم صور المباراة</h2>
+          <p>مشاركة صور المباريات والتداريب مع اللاعبين وأولياء الأمور.</p>
+        </div>
+        <div id="adminAlbumUpload" style="display:none; margin-bottom:12px;">
+          <input type="file" id="albumPhotoInput" accept="image/*" class="fc-input" onchange="uploadAlbumPhoto(event)" />
+        </div>
+        <div id="matchAlbumGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 3. اللوحة التكتيكية التفاعلية -->
     <section id="tab-tactics" class="fc-section">
       <div class="fc-panel">
         <div class="fc-panel-head">
@@ -112,6 +200,7 @@
         <div class="grid-3" style="margin-bottom:14px;">
           <select id="tacticsFormation" class="fc-select" onchange="renderTacticalPitch()">
             <option value="4-3-3">4-3-3</option>
+            <option value="4-4-2">4-4-2</option>
             <option value="4-2-3-1">4-2-3-1</option>
             <option value="3-5-2">3-5-2</option>
           </select>
@@ -131,7 +220,7 @@
       </div>
     </section>
 
-    <!-- 3. استدعاءات المباريات + مركز الإعلانات السريعة لكروب الواتساب -->
+    <!-- 4. استدعاءات المباريات + مركز الإعلانات السريعة لكروب الواتساب -->
     <section id="tab-convocations" class="fc-section">
       <!-- مركز إعلانات كروب الواتساب الموحد -->
       <div class="fc-panel" id="waBroadcastBox" style="display:none; margin-bottom:14px; border:1px solid #eab308;">
@@ -235,7 +324,7 @@
       <div id="convocationsList" class="conv-list"></div>
     </section>
 
-    <!-- 4. قسم التداريب -->
+    <!-- 5. قسم التداريب -->
     <section id="tab-training" class="fc-section">
       <div class="fc-panel">
         <div class="fc-panel-head">
@@ -271,7 +360,7 @@
       </div>
     </section>
 
-    <!-- 5. سجل المسار الشامل -->
+    <!-- 6. سجل المسار الشامل -->
     <section id="tab-career" class="fc-section">
       <div class="fc-panel">
         <div class="fc-panel-head">
@@ -301,7 +390,7 @@
       </div>
     </section>
 
-    <!-- 6. تسجيل مباراة جديدة (للمسؤول فقط) -->
+    <!-- 7. تسجيل مباراة جديدة (للمسؤول فقط) -->
     <section id="tab-match" class="fc-section">
       <div class="fc-panel">
         <div class="fc-panel-head">
@@ -422,7 +511,7 @@
       </div>
     </section>
 
-    <!-- 7. المالية -->
+    <!-- 8. المالية -->
     <section id="tab-finance" class="fc-section">
       <div class="kpi-row" id="financeKpiRow"></div>
 
@@ -467,7 +556,7 @@
       </div>
     </section>
 
-    <!-- 8. الإدارة -->
+    <!-- 9. الإدارة -->
     <section id="tab-manage" class="fc-section">
       <!-- تنبيهات وثائق العصبة الناقصة -->
       <div class="fc-panel alert-panel" id="missingDocsPanel" style="display:none;">
