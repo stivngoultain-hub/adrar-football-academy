@@ -26,13 +26,13 @@ const MONTHS_KEYS = ["sep", "oct", "nov", "dec", "jan", "feb", "mar", "apr", "ma
 // =========================================================================
 // الثوابت الرسمية للتعريفة المالية (بالدرهم)
 // =========================================================================
-const FEE_KIT = 150;             // البذلة الرياضية
-const FEE_INSURANCE = 100;       // التأمين
-const FEE_ENROLLMENT = 50;       // الانخراط
-const FEE_PACK_NORMAL = 300;     // المجموع العادي (150 + 100 + 50)
-const FEE_PACK_SIBLING = 250;    // المجموع للإخوة (تخفيض 50 د.م)
-const FEE_MONTHLY_NORMAL = 120;  // الواجب الشهري العادي
-const FEE_MONTHLY_SIBLING = 100; // الواجب الشهري للإخوة
+const FEE_KIT = 150;
+const FEE_INSURANCE = 100;
+const FEE_ENROLLMENT = 50;
+const FEE_PACK_NORMAL = 300;
+const FEE_PACK_SIBLING = 250;
+const FEE_MONTHLY_NORMAL = 120;
+const FEE_MONTHLY_SIBLING = 100;
 
 const FORMATIONS = {
   "4-3-3": [
@@ -47,6 +47,19 @@ const FORMATIONS = {
     { slot: "LW", label: "LW", x: 20, y: 24 },
     { slot: "ST", label: "ST", x: 50, y: 18 },
     { slot: "RW", label: "RW", x: 80, y: 24 }
+  ],
+  "4-4-2": [
+    { slot: "GK", label: "GK", x: 50, y: 90 },
+    { slot: "LB", label: "LB", x: 16, y: 72 },
+    { slot: "LCB", label: "CB", x: 38, y: 75 },
+    { slot: "RCB", label: "CB", x: 62, y: 75 },
+    { slot: "RB", label: "RB", x: 84, y: 72 },
+    { slot: "LM", label: "LM", x: 16, y: 48 },
+    { slot: "LCM", label: "CM", x: 38, y: 50 },
+    { slot: "RCM", label: "CM", x: 62, y: 50 },
+    { slot: "RM", label: "RM", x: 84, y: 48 },
+    { slot: "LS", label: "ST", x: 36, y: 20 },
+    { slot: "RS", label: "ST", x: 64, y: 20 }
   ],
   "4-2-3-1": [
     { slot: "GK", label: "GK", x: 50, y: 90 },
@@ -81,6 +94,13 @@ let activeTacticalSlot = null;
 let playersList = [];
 let convocationsList = [];
 let sponsorsList = [];
+let liveMatchData = {
+  opponent: "الخصم",
+  homeScore: 0,
+  awayScore: 0,
+  status: "قبل المباراة",
+  events: []
+};
 
 // =========================================================================
 // 2. قاموس الترجمة الكامل (العربية / الفرنسية)
@@ -454,7 +474,6 @@ function getDefaultPayments() {
   };
 }
 
-// ترتيب اللاعبين من الأصغر سناً إلى الأكبر
 function sortPlayersYoungestFirst(list) {
   return [...list].sort((a, b) => {
     const da = a.birthDate ? new Date(a.birthDate).getTime() : 0;
@@ -490,6 +509,25 @@ onSnapshot(collection(db, "sponsors"), (snap) => {
   renderSponsors();
 });
 
+onSnapshot(doc(db, "live", "current"), (snap) => {
+  if (snap.exists()) {
+    liveMatchData = snap.data();
+  }
+  renderLiveMatch();
+});
+
+onSnapshot(collection(db, "match_album"), (snap) => {
+  const grid = document.getElementById("matchAlbumGrid");
+  if (!grid) return;
+  const photos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  grid.innerHTML = photos.map(ph => `
+    <div style="position:relative; border-radius:12px; overflow:hidden; border:1px solid rgba(234,179,8,0.4);">
+      <img src="${ph.img}" style="width:100%; height:140px; object-fit:cover; display:block;" />
+      ${isAdmin ? `<button onclick="deleteAlbumPhoto('${ph.id}')" style="position:absolute; top:4px; left:4px; background:rgba(239,68,68,0.85); color:#fff; border:none; border-radius:6px; padding:2px 6px; cursor:pointer;">✕</button>` : ""}
+    </div>
+  `).join("");
+});
+
 function setAdminState(adminStatus) {
   isAdmin = adminStatus;
   const badge = document.getElementById("roleIndicator");
@@ -499,6 +537,10 @@ function setAdminState(adminStatus) {
   document.getElementById("adminTrainingControls").style.display = isAdmin ? "block" : "none";
   document.getElementById("convocationAdminBox").style.display = isAdmin ? "block" : "none";
   document.getElementById("waBroadcastBox").style.display = isAdmin ? "block" : "none";
+  const adminLive = document.getElementById("adminLiveControls");
+  if (adminLive) adminLive.style.display = isAdmin ? "block" : "none";
+  const albumUpload = document.getElementById("adminAlbumUpload");
+  if (albumUpload) albumUpload.style.display = isAdmin ? "block" : "none";
   document.getElementById("authLoggedOutView").style.display = isAdmin ? "none" : "block";
   document.getElementById("authLoggedInView").style.display = isAdmin ? "block" : "none";
 
@@ -523,7 +565,154 @@ window.handleAdminLogout = async function() {
 };
 
 // =========================================================================
-// 4. إعلانات كروب الواتساب الموحدة (تداريب / إقصائيات العصبة / بلاطو / رحلة)
+// 4. طاولة التحكم المباشرة (Live Match Control) + مولّد الأفيش + ألبوم الصور
+// =========================================================================
+function renderLiveMatch() {
+  const oppEl = document.getElementById("liveOpponentName");
+  const homeEl = document.getElementById("liveScoreHome");
+  const awayEl = document.getElementById("liveScoreAway");
+  const statusEl = document.getElementById("liveMatchStatus");
+  const eventsEl = document.getElementById("liveEventsList");
+
+  if (oppEl) oppEl.textContent = liveMatchData.opponent || "الخصم";
+  if (homeEl) homeEl.textContent = liveMatchData.homeScore || 0;
+  if (awayEl) awayEl.textContent = liveMatchData.awayScore || 0;
+  if (statusEl) statusEl.textContent = liveMatchData.status || "قبل المباراة";
+  if (eventsEl) {
+    eventsEl.innerHTML = (liveMatchData.events || []).map(e => `<div>• ${e}</div>`).join("");
+  }
+}
+
+window.updateLiveMatch = async function() {
+  if (!isAdmin) return;
+  liveMatchData.opponent = document.getElementById("liveOppInput").value.trim() || liveMatchData.opponent;
+  liveMatchData.status = document.getElementById("liveStatusInput").value;
+  await setDoc(doc(db, "live", "current"), liveMatchData);
+};
+
+window.changeLiveScore = async function(team, delta) {
+  if (!isAdmin) return;
+  if (team === "home") liveMatchData.homeScore = Math.max(0, (liveMatchData.homeScore || 0) + delta);
+  if (team === "away") liveMatchData.awayScore = Math.max(0, (liveMatchData.awayScore || 0) + delta);
+  await setDoc(doc(db, "live", "current"), liveMatchData);
+};
+
+window.addLiveEvent = async function() {
+  if (!isAdmin) return;
+  const txt = prompt("أدخل الحدث (مثال: 23' هدف محمد | 40' بطاقة صفراء يوسف):");
+  if (!txt) return;
+  liveMatchData.events = [...(liveMatchData.events || []), txt];
+  await setDoc(doc(db, "live", "current"), liveMatchData);
+};
+
+window.resetLiveMatch = async function() {
+  if (!isAdmin || !confirm("تصفير نتيجة وأحداث المباراة المباشرة؟")) return;
+  liveMatchData = { opponent: "الخصم", homeScore: 0, awayScore: 0, status: "قبل المباراة", events: [] };
+  await setDoc(doc(db, "live", "current"), liveMatchData);
+};
+
+window.printMatchReportPdf = function() {
+  const win = window.open("", "_blank", "width=650,height=700");
+  win.document.write(`
+    <html dir="rtl" lang="ar"><head><title>تقرير المباراة</title>
+    <style>body{font-family:Arial,sans-serif;padding:24px;} .box{border:2px solid #064e3b;padding:20px;border-radius:12px;} h1{color:#064e3b;text-align:center;}</style></head>
+    <body><div class="box">
+      <h1>أكاديمية أدرار لكرة القدم التوامة</h1>
+      <h2 style="text-align:center;">تقرير المباراة الرسمي</h2>
+      <p><strong>المباراة:</strong> أدرار التوامة (${liveMatchData.homeScore}) - (${liveMatchData.awayScore}) ${liveMatchData.opponent}</p>
+      <p><strong>الحالة:</strong> ${liveMatchData.status}</p>
+      <h3>أحداث المباراة:</h3>
+      <ul>${(liveMatchData.events || []).map(e => `<li>${e}</li>`).join("") || "<li>لا توجد أحداث مسجلة</li>"}</ul>
+    </div><script>window.onload=()=>window.print();<\/script></body></html>
+  `);
+  win.document.close();
+};
+
+window.generateMatchPoster = function() {
+  const canvas = document.getElementById("matchPosterCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const type = document.getElementById("posterType").value;
+  const opp = document.getElementById("posterOpponent").value.trim() || "الفريق الخصم";
+  const dateStr = document.getElementById("posterDate").value.trim();
+  const placeStr = document.getElementById("posterPlace").value.trim();
+  const scoreStr = document.getElementById("posterScore").value.trim();
+
+  const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+  grad.addColorStop(0, "#064e3b");
+  grad.addColorStop(0.5, "#090d16");
+  grad.addColorStop(1, "#1e293b");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1080, 1080);
+
+  ctx.strokeStyle = "#eab308";
+  ctx.lineWidth = 14;
+  ctx.strokeRect(30, 30, 1020, 1020);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fef08a";
+  ctx.font = "bold 56px Cairo, Arial";
+  ctx.fillText(type === "matchday" ? "يوم المباراة | MATCHDAY" : "النتيجة النهائية | FULL TIME", 540, 160);
+
+  ctx.fillStyle = "#34d399";
+  ctx.font = "bold 40px Cairo, Arial";
+  ctx.fillText("أكاديمية أدرار لكرة القدم التوامة", 540, 260);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 88px Cairo, Arial";
+  ctx.fillText("أدرار التوامة", 540, 460);
+
+  ctx.fillStyle = "#eab308";
+  ctx.font = "bold 110px Rajdhani, Arial";
+  ctx.fillText(type === "matchday" ? "VS" : scoreStr, 540, 610);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 88px Cairo, Arial";
+  ctx.fillText(opp, 540, 760);
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "bold 42px Cairo, Arial";
+  ctx.fillText(`📅 ${dateStr}   |   📍 ${placeStr}`, 540, 940);
+};
+
+window.downloadMatchPoster = function() {
+  const canvas = document.getElementById("matchPosterCanvas");
+  if (!canvas) return;
+  const link = document.createElement("a");
+  link.download = `Adrar_Poster_${Date.now()}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+};
+
+window.uploadAlbumPhoto = function(event) {
+  if (!isAdmin) return;
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = async function() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 480; canvas.height = 480;
+      const ctx = canvas.getContext("2d");
+      const m = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 480, 480);
+      const id = "PH-" + Date.now();
+      await setDoc(doc(db, "match_album", id), { id, img: canvas.toDataURL("image/jpeg", 0.72) });
+      event.target.value = "";
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+window.deleteAlbumPhoto = async function(id) {
+  if (!isAdmin) return;
+  await deleteDoc(doc(db, "match_album", id));
+};
+
+// =========================================================================
+// 5. إعلانات كروب الواتساب الموحدة
 // =========================================================================
 window.sendEventToWhatsAppGroup = async function() {
   const type = document.getElementById("waEventType")?.value || "training";
@@ -549,9 +738,7 @@ window.sendEventToWhatsAppGroup = async function() {
   msg += `⏰ التوقيت: *${timeVal}*\n`;
   msg += `📍 المكان/الوجهة: *${placeVal}*\n`;
 
-  if (noteVal) {
-    msg += `📝 ملاحظة: *${noteVal}*\n`;
-  }
+  if (noteVal) msg += `📝 ملاحظة: *${noteVal}*\n`;
 
   msg += `\n`;
   if (type === "league_match") {
@@ -579,7 +766,7 @@ window.sendEventToWhatsAppGroup = async function() {
 };
 
 // =========================================================================
-// 5. روابط واتساب الذكية
+// 6. روابط واتساب الذكية
 // =========================================================================
 function buildWhatsAppNumber(rawPhone) {
   if (!rawPhone) return "";
@@ -614,7 +801,7 @@ function getMissingDocsWhatsAppUrl(player, missingArr) {
 }
 
 // =========================================================================
-// 6. وصل الأداء PDF (مع لوجو الأكاديمية والاسم الرسمي)
+// 7. وصل الأداء PDF
 // =========================================================================
 window.printPaymentReceipt = function(playerId) {
   const p = playersList.find(item => item.id === playerId);
@@ -670,25 +857,15 @@ window.printPaymentReceipt = function(playerId) {
 };
 
 // =========================================================================
-// 7. إشعارات وثائق العصبة الناقصة (عقد الازدياد، شهادة طبية، الاتفاقية/الالتزام، ب ت و لولي الأمر، ج 6)
+// 8. إشعارات وثائق العصبة الناقصة
 // =========================================================================
 function getMissingDocs(p) {
   const missing = [];
-  if (!p.birthAct || String(p.birthAct).trim() === "") {
-    missing.push(currentLang === "ar" ? "عقد الازدياد" : "Acte de naissance");
-  }
-  if (!p.medicalCert) {
-    missing.push(currentLang === "ar" ? "شهادة طبية" : "Certificat médical");
-  }
-  if (!p.commitment) {
-    missing.push(currentLang === "ar" ? "الاتفاقية / الالتزام" : "Engagement / Convention");
-  }
-  if (!p.guardianCin || String(p.guardianCin).trim() === "") {
-    missing.push(currentLang === "ar" ? "ب ت و لولي الأمر" : "CIN Tuteur");
-  }
-  if (!p.docJ6) {
-    missing.push(currentLang === "ar" ? "ج 6" : "J6");
-  }
+  if (!p.birthAct || String(p.birthAct).trim() === "") missing.push(currentLang === "ar" ? "عقد الازدياد" : "Acte de naissance");
+  if (!p.medicalCert) missing.push(currentLang === "ar" ? "شهادة طبية" : "Certificat médical");
+  if (!p.commitment) missing.push(currentLang === "ar" ? "الاتفاقية / الالتزام" : "Engagement / Convention");
+  if (!p.guardianCin || String(p.guardianCin).trim() === "") missing.push(currentLang === "ar" ? "ب ت و لولي الأمر" : "CIN Tuteur");
+  if (!p.docJ6) missing.push(currentLang === "ar" ? "ج 6" : "J6");
   return missing;
 }
 
@@ -723,7 +900,7 @@ function renderMissingDocsAlerts() {
 }
 
 // =========================================================================
-// 8. استدعاءات المباريات + GPS + التنقل المشترك
+// 9. استدعاءات المباريات + GPS + التنقل المشترك
 // =========================================================================
 window.handleSaveConvocation = async function(e) {
   e.preventDefault();
@@ -792,7 +969,7 @@ function renderConvocations() {
 }
 
 // =========================================================================
-// 9. ركن الرعاة المحليين (Sponsors)
+// 10. ركن الرعاة المحليين (Sponsors)
 // =========================================================================
 window.handleAddSponsor = async function(e) {
   e.preventDefault();
@@ -842,7 +1019,7 @@ function renderSponsors() {
 }
 
 // =========================================================================
-// 10. رادار تطور اللاعب (Player DNA SVG)
+// 11. رادار تطور اللاعب (Player DNA SVG)
 // =========================================================================
 function buildPlayerDnaSvg(dna) {
   const tech = Number(dna?.tech ?? 70);
@@ -874,7 +1051,7 @@ function buildPlayerDnaSvg(dna) {
 }
 
 // =========================================================================
-// 11. اللوحة التكتيكية التفاعلية
+// 12. اللوحة التكتيكية التفاعلية
 // =========================================================================
 window.renderTacticalPitch = function() {
   const formationKey = document.getElementById("tacticsFormation")?.value || "4-3-3";
@@ -925,7 +1102,7 @@ window.clearTacticalLineup = function() {
 window.closeTacticsModal = () => document.getElementById("tacticsModal").classList.remove("open");
 
 // =========================================================================
-// 12. حساب السن وتحديد الفئات السنية الرسمية (حسب سنة الازدياد) وضغط الصور
+// 13. حساب السن وتحديد الفئات السنية الرسمية (حسب سنة الازدياد) وضغط الصور
 // =========================================================================
 function calculateAge(birthDateStr) {
   if (!birthDateStr) return "";
@@ -943,12 +1120,12 @@ function detectCategoryFromBirthYear(birthDateStr) {
   const year = new Date(birthDateStr).getFullYear();
   if (isNaN(year)) return "Minime";
 
-  if (year >= 2017) return "Débutant";                 // U9 (2017)
-  if (year === 2015 || year === 2016) return "Poussin";  // U10 - U11
-  if (year === 2013 || year === 2014) return "Benjamin"; // U12 - U13
-  if (year === 2011 || year === 2012) return "Minime";   // U14 - U15
-  if (year === 2009 || year === 2010) return "Cadet";    // U16 - U17
-  if (year >= 2006 && year <= 2008) return "Junior";     // U18 - U19 - U20
+  if (year >= 2017) return "Débutant";
+  if (year === 2015 || year === 2016) return "Poussin";
+  if (year === 2013 || year === 2014) return "Benjamin";
+  if (year === 2011 || year === 2012) return "Minime";
+  if (year === 2009 || year === 2010) return "Cadet";
+  if (year >= 2006 && year <= 2008) return "Junior";
   return "Junior";
 }
 
@@ -985,7 +1162,7 @@ async function persistPlayer(playerObj) {
 }
 
 // =========================================================================
-// 13. تدبير المالية
+// 14. تدبير المالية
 // =========================================================================
 function getPlayerPaidStats(p) {
   const isSibling = Number(p.siblingDiscount || 0) > 0 || !!p.isSibling;
@@ -1099,7 +1276,7 @@ function renderFinanceTable() {
 }
 
 // =========================================================================
-// 14. استيراد وتصدير Excel (.xlsx)
+// 15. استيراد وتصدير Excel (.xlsx)
 // =========================================================================
 function formatExcelDate(val) {
   if (!val) return "";
@@ -1250,7 +1427,7 @@ window.exportToExcelStats = function() {
 };
 
 // =========================================================================
-// 15. الحسابات وعرض الواجهات
+// 16. الحسابات وعرض الواجهات
 // =========================================================================
 const t = (key) => i18n[currentLang][key] || key;
 const getPlayerName = (p) => currentLang === "ar" ? p.nameAr : (p.nameFr || p.nameAr);
@@ -1280,6 +1457,7 @@ function calculateMatchRating(player, stats) {
 function renderAll() {
   renderKPIs();
   renderPlayers();
+  renderLiveMatch();
   renderTacticalPitch();
   renderConvocations();
   renderSponsors();
@@ -1401,7 +1579,7 @@ window.handleMatchSubmit = async function(e) {
 };
 
 // =========================================================================
-// 16. إضافة وتعديل وحذف اللاعب (مع الاتفاقية/الالتزام و ج 6)
+// 17. إضافة وتعديل وحذف اللاعب
 // =========================================================================
 window.handleSavePlayerProfile = async function(e) {
   e.preventDefault();
@@ -1503,7 +1681,7 @@ window.deletePlayerProfile = async function(id) {
 };
 
 // =========================================================================
-// 17. النوافذ والتنقل واللغة
+// 18. النوافذ والتنقل واللغة
 // =========================================================================
 window.openPlayerModal = function(id) {
   const p = playersList.find(item => item.id === id);
