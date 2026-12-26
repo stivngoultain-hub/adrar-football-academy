@@ -534,22 +534,26 @@ onSnapshot(collection(db, "match_album"), (snap) => {
 
 function setAdminState(adminStatus) {
   isAdmin = adminStatus;
+  const setDisplay = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = val;
+  };
   const badge = document.getElementById("roleIndicator");
-  document.getElementById("navMatchBtn").style.display = isAdmin ? "flex" : "none";
-  document.getElementById("navFinanceBtn").style.display = isAdmin ? "flex" : "none";
-  document.getElementById("navManageBtn").style.display = isAdmin ? "flex" : "none";
-  document.getElementById("adminTrainingControls").style.display = isAdmin ? "block" : "none";
-  document.getElementById("convocationAdminBox").style.display = isAdmin ? "block" : "none";
-  document.getElementById("waBroadcastBox").style.display = isAdmin ? "block" : "none";
-  const adminLive = document.getElementById("adminLiveControls");
-  if (adminLive) adminLive.style.display = isAdmin ? "block" : "none";
-  const albumUpload = document.getElementById("adminAlbumUpload");
-  if (albumUpload) albumUpload.style.display = isAdmin ? "block" : "none";
-  document.getElementById("authLoggedOutView").style.display = isAdmin ? "none" : "block";
-  document.getElementById("authLoggedInView").style.display = isAdmin ? "block" : "none";
+  setDisplay("navMatchBtn", isAdmin ? "flex" : "none");
+  setDisplay("navFinanceBtn", isAdmin ? "flex" : "none");
+  setDisplay("navManageBtn", isAdmin ? "flex" : "none");
+  setDisplay("adminTrainingControls", isAdmin ? "block" : "none");
+  setDisplay("convocationAdminBox", isAdmin ? "block" : "none");
+  setDisplay("waBroadcastBox", isAdmin ? "block" : "none");
+  setDisplay("adminLiveControls", isAdmin ? "block" : "none");
+  setDisplay("adminAlbumUpload", isAdmin ? "block" : "none");
+  setDisplay("authLoggedOutView", isAdmin ? "none" : "block");
+  setDisplay("authLoggedInView", isAdmin ? "block" : "none");
 
-  badge.className = isAdmin ? "role-badge admin" : "role-badge viewer";
-  badge.textContent = isAdmin ? t("roleAdmin") : t("roleViewer");
+  if (badge) {
+    badge.className = isAdmin ? "role-badge admin" : "role-badge viewer";
+    badge.textContent = isAdmin ? t("roleAdmin") : t("roleViewer");
+  }
 }
 
 window.handleAdminLogin = async function(e) {
@@ -877,6 +881,7 @@ function renderMissingDocsAlerts() {
   if (!isAdmin) return;
   const panel = document.getElementById("missingDocsPanel");
   const list = document.getElementById("missingDocsList");
+  if (!panel || !list) return;
   const playersWithMissing = playersList
     .map(p => ({ p, missing: getMissingDocs(p) }))
     .filter(item => item.missing.length > 0);
@@ -1152,7 +1157,7 @@ window.previewPlayerPhoto = function(event) {
       const ctx = canvas.getContext("2d");
       const minSide = Math.min(img.width, img.height);
       ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, 240, 240);
-      compressedPhotoBase64 = canvas.toDataURL("image/jpeg", 0.78);
+      compressedPhotoBase64 = canvas.toDataURL("image/jpeg", 0.72);
       document.getElementById("photoPreviewImg").src = compressedPhotoBase64;
       document.getElementById("photoPreviewWrap").style.display = "block";
     };
@@ -1161,7 +1166,7 @@ window.previewPlayerPhoto = function(event) {
   reader.readAsDataURL(file);
 };
 
-// ضغط وحفظ صور الأرشيف الرقمي (البطاقة الوطنية للأب وعقد الازدياد)
+// ضغط وحفظ صور الأرشيف الرقمي (مضغوطة لـ maxDim=700 و quality=0.65 لضمان عدم تجاوز حد 1MB)
 window.previewArchiveDoc = function(event, docType) {
   const file = event.target.files[0];
   if (!file) return;
@@ -1169,7 +1174,7 @@ window.previewArchiveDoc = function(event, docType) {
   reader.onload = function(e) {
     const img = new Image();
     img.onload = function() {
-      const maxDim = 900;
+      const maxDim = 700;
       let w = img.width, h = img.height;
       if (w > maxDim || h > maxDim) {
         if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
@@ -1179,7 +1184,7 @@ window.previewArchiveDoc = function(event, docType) {
       canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.65);
       if (docType === "cin") {
         compressedCinScanBase64 = dataUrl;
         document.getElementById("cinScanPreviewImg").src = dataUrl;
@@ -1284,6 +1289,9 @@ window.toggleKitPayment = async function(playerId) {
 
 function renderFinanceTable() {
   if (!isAdmin) return;
+  const kpiEl = document.getElementById("financeKpiRow");
+  const tbody = document.getElementById("financeTableBody");
+  if (!kpiEl || !tbody) return;
   const q = (document.getElementById("financeSearchInput")?.value || "").trim().toLowerCase();
 
   let grandTotalRevenue = 0, totalPaidMonthsAll = 0, totalRegPaidAll = 0;
@@ -1294,7 +1302,7 @@ function renderFinanceTable() {
     if (st.payments.registrationPaid) totalRegPaidAll++;
   });
 
-  document.getElementById("financeKpiRow").innerHTML = `
+  kpiEl.innerHTML = `
     <div class="kpi-box"><div class="kpi-num">${grandTotalRevenue}</div><div class="kpi-lbl">${t("kpiTotalRevenue")}</div></div>
     <div class="kpi-box"><div class="kpi-num">${totalPaidMonthsAll}</div><div class="kpi-lbl">${t("kpiPaidMonthCount")}</div></div>
     <div class="kpi-box"><div class="kpi-num">${totalRegPaidAll} / ${playersList.length}</div><div class="kpi-lbl">${t("kpiRegPaidCount")}</div></div>
@@ -1304,7 +1312,7 @@ function renderFinanceTable() {
     !q || (p.nameAr && p.nameAr.toLowerCase().includes(q)) || (p.nameFr && p.nameFr.toLowerCase().includes(q)) || (p.matricule && p.matricule.toLowerCase().includes(q))
   );
 
-  document.getElementById("financeTableBody").innerHTML = filtered.map(p => {
+  tbody.innerHTML = filtered.map(p => {
     const st = getPlayerPaidStats(p);
     const age = calculateAge(p.birthDate);
     const monthsCells = MONTHS_KEYS.map(m => {
@@ -1529,10 +1537,12 @@ function renderAll() {
 }
 
 function renderKPIs() {
+  const kpiRow = document.getElementById("kpiRow");
+  if (!kpiRow) return;
   const total = playersList.length;
   const goals = playersList.reduce((s, p) => s + (p.career?.goals || 0), 0);
   const avgAtt = total ? Math.round(playersList.reduce((s, p) => s + getAttendancePct(p), 0) / total) : 0;
-  document.getElementById("kpiRow").innerHTML = `
+  kpiRow.innerHTML = `
     <div class="kpi-box"><div class="kpi-num">${total}</div><div class="kpi-lbl">${t("kpiPlayers")}</div></div>
     <div class="kpi-box"><div class="kpi-num">${goals}</div><div class="kpi-lbl">${t("kpiGoals")}</div></div>
     <div class="kpi-box"><div class="kpi-num">${avgAtt}%</div><div class="kpi-lbl">${t("kpiAttendance")}</div></div>
@@ -1540,11 +1550,13 @@ function renderKPIs() {
 }
 
 window.renderPlayers = function() {
-  const cat = document.getElementById("categoryFilter").value;
-  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const grid = document.getElementById("playersCardsGrid");
+  if (!grid) return;
+  const cat = document.getElementById("categoryFilter")?.value || "ALL";
+  const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
   const filtered = playersList.filter(p => (cat === "ALL" || p.category === cat) && (!q || (p.nameAr && p.nameAr.toLowerCase().includes(q)) || (p.nameFr && p.nameFr.toLowerCase().includes(q)) || (p.matricule && p.matricule.toLowerCase().includes(q)) || String(p.shirtNumber) === q));
 
-  document.getElementById("playersCardsGrid").innerHTML = filtered.map(p => {
+  grid.innerHTML = filtered.map(p => {
     const avg = getAverageRating(p.matchRatings), totalMatches = (p.career?.starts || 0) + (p.career?.subs || 0), attPct = getAttendancePct(p), age = calculateAge(p.birthDate);
     const attrs = p.positionCode === "GK"
       ? `<div class="fc-attr-row"><span class="fc-attr-val">${totalMatches}</span><span class="fc-attr-lbl">${t("attrMatches")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.cleanSheets || 0}</span><span class="fc-attr-lbl">${t("attrCS")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${p.career?.penaltiesSaved || 0}</span><span class="fc-attr-lbl">${t("attrPenSaved")}</span></div><div class="fc-attr-row"><span class="fc-attr-val">${attPct}%</span><span class="fc-attr-lbl">${t("attrAtt")}</span></div>`
@@ -1570,12 +1582,18 @@ window.renderPlayers = function() {
 function renderTraining() {
   const d = document.getElementById("trainingDate");
   if (d && !d.value) d.value = new Date().toISOString().split("T")[0];
-  document.getElementById("attendanceEditList").innerHTML = playersList.map(p => `
-    <div class="att-item"><div><strong>${getPlayerName(p)}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${p.category} • #${p.shirtNumber}</div></div><select id="att-${p.id}"><option value="present">${t("presentOpt")}</option><option value="absent">${t("absentOpt")}</option></select></div>
-  `).join("");
-  document.getElementById("trainingSummaryTable").innerHTML = playersList.map(p => `
-    <tr><td>${p.matricule || "-"}</td><td><strong>${getPlayerName(p)}</strong></td><td>${p.category}</td><td>${p.sessionsAttended}</td><td>${p.sessionsTotal}</td><td><span class="rate-pill">${getAttendancePct(p)}%</span></td></tr>
-  `).join("");
+  const editList = document.getElementById("attendanceEditList");
+  if (editList) {
+    editList.innerHTML = playersList.map(p => `
+      <div class="att-item"><div><strong>${getPlayerName(p)}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${p.category} • #${p.shirtNumber}</div></div><select id="att-${p.id}"><option value="present">${t("presentOpt")}</option><option value="absent">${t("absentOpt")}</option></select></div>
+    `).join("");
+  }
+  const summaryTable = document.getElementById("trainingSummaryTable");
+  if (summaryTable) {
+    summaryTable.innerHTML = playersList.map(p => `
+      <tr><td>${p.matricule || "-"}</td><td><strong>${getPlayerName(p)}</strong></td><td>${p.category}</td><td>${p.sessionsAttended}</td><td>${p.sessionsTotal}</td><td><span class="rate-pill">${getAttendancePct(p)}%</span></td></tr>
+    `).join("");
+  }
 }
 
 window.saveTrainingSession = async function() {
@@ -1589,20 +1607,27 @@ window.saveTrainingSession = async function() {
 };
 
 function renderCareerTable() {
-  document.getElementById("careerTableBody").innerHTML = playersList.map(p => {
+  const tbody = document.getElementById("careerTableBody");
+  if (!tbody) return;
+  tbody.innerHTML = playersList.map(p => {
     const c = p.career || {}, age = calculateAge(p.birthDate);
     return `<tr><td>${p.matricule || "-"}</td><td><strong>${getPlayerName(p)}</strong><div style="font-size:0.72rem; color:var(--text-muted);">${age !== "" ? `${age} ${t("ageLabel")}` : ""}</div></td><td>${p.category}</td><td>${getPosFull(p.positionCode)}</td><td>${c.starts || 0}</td><td>${c.subs || 0}</td><td><strong>${c.goals || 0}</strong></td><td>${c.assists || 0}</td><td>${c.penaltiesScored || 0}/${c.penaltiesMissed || 0}</td><td>${p.positionCode === "GK" ? (c.cleanSheets || 0) : "-"}</td><td><span class="rate-pill">${getAverageRating(p.matchRatings)}</span></td></tr>`;
   }).join("");
 }
 
 function renderPlayerSelect() {
-  document.getElementById("playerSelect").innerHTML = playersList.map(p => `<option value="${p.id}">${getPlayerName(p)} (${p.category} - #${p.shirtNumber})</option>`).join("");
+  const sel = document.getElementById("playerSelect");
+  if (!sel) return;
+  sel.innerHTML = playersList.map(p => `<option value="${p.id}">${getPlayerName(p)} (${p.category} - #${p.shirtNumber})</option>`).join("");
   toggleGoalkeeperFields();
 }
 
 window.toggleGoalkeeperFields = function() {
-  const p = playersList.find(item => item.id === document.getElementById("playerSelect").value);
-  document.getElementById("gkSection").style.display = (p && p.positionCode === "GK") ? "block" : "none";
+  const sel = document.getElementById("playerSelect");
+  const gk = document.getElementById("gkSection");
+  if (!sel || !gk) return;
+  const p = playersList.find(item => item.id === sel.value);
+  gk.style.display = (p && p.positionCode === "GK") ? "block" : "none";
 };
 
 window.handleMatchSubmit = async function(e) {
@@ -1816,7 +1841,8 @@ window.closeAuthModal = () => document.getElementById("authModal").classList.rem
 window.switchTab = function(tabId, btn) {
   document.querySelectorAll(".fc-section").forEach(s => s.classList.remove("active"));
   document.querySelectorAll(".fc-nav-btn").forEach(b => b.classList.remove("active"));
-  document.getElementById("tab-" + tabId).classList.add("active");
+  const target = document.getElementById("tab-" + tabId);
+  if (target) target.classList.add("active");
   if (btn) btn.classList.add("active");
 };
 
@@ -1829,7 +1855,8 @@ window.toggleLanguage = function() {
 function applyLanguage() {
   document.documentElement.lang = currentLang;
   document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
-  document.getElementById("langBtn").textContent = currentLang === "ar" ? "FR" : "عربي";
+  const langBtn = document.getElementById("langBtn");
+  if (langBtn) langBtn.textContent = currentLang === "ar" ? "FR" : "عربي";
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const k = el.getAttribute("data-i18n");
     if (i18n[currentLang][k]) el.textContent = i18n[currentLang][k];
